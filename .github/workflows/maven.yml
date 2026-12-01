@@ -29,8 +29,19 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      # No credentials of any kind: everything this reactor needs resolves from Maven Central
-      # and its snapshot repository. That is the point of the Community Edition.
+      # 999-SNAPSHOTs are published to our GitLab registry only, not to Central, so openepcis-core
+      # main is built here from source. Its own upstream modules still resolve from Central.
+      - name: Check out openepcis-core main
+        uses: actions/checkout@v4
+        with:
+          repository: openepcis/openepcis-core
+          ref: main
+          path: .openepcis-core
+
+      - name: Install openepcis-core
+        run: ./mvnw --batch-mode --no-transfer-progress -f .openepcis-core/pom.xml install -DskipTests
+
+      # No credentials of any kind: that is the point of the Community Edition.
       - name: Build and test
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
