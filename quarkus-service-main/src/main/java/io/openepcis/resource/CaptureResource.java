@@ -22,13 +22,16 @@ import io.openepcis.constants.CBVVersion;
 import io.openepcis.constants.EPCISFormat;
 import io.openepcis.constants.EPCISVersion;
 import io.openepcis.model.epcis.constants.CommonConstants;
+import io.openepcis.model.epcis.exception.CaptureLimitExceededException;
 import io.openepcis.model.epcis.exception.UnsupportedMediaTypeException;
 import io.openepcis.resource.specs.CaptureApi;
 import io.quarkus.security.PermissionsAllowed;
 import io.quarkus.security.identity.SecurityIdentity;
+import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
+import io.vertx.core.http.HttpServerRequest;
 import jakarta.ws.rs.core.Response;
-import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -60,22 +63,36 @@ public class CaptureResource implements IsTopLevelResource, CaptureApi {
   }
 
   @PermissionsAllowed("capture")
-  public Uni<Response> capturePost(SecurityIdentity securityIdentity, InputStream body) {
+  public Uni<Response> capturePost(SecurityIdentity securityIdentity, HttpServerRequest request) {
     final CaptureContext ctx = captureContextUtil.createCaptureContext(securityIdentity);
     final Optional<CaptureEventService> captureEventService = captureEventManagementService.getCaptureEventService(ctx);
     if (captureEventService.isEmpty()) {
       throw new UnsupportedMediaTypeException("unable to find captureEventService for request");
     }
-    final Uni<CaptureContext> uniContext = captureEventService.get().captureDocument(body, ctx);
+    // everything the answer needs from the request is read here, on the request's own thread;
+    // the body may finish arriving on another one
     final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
+    final Optional<String> requestURL = restResourceUtil.getRequestURL();
+    final String epcisVersion = restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion());
+    final String cbvVersion = restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_0.getVersion());
+    final Uni<CaptureContext> uniContext = captureEventService.get().captureDocument(body(request), ctx);
     return uniContext.onItem().transform(captureContext -> {
       final Response.ResponseBuilder builder = Response.accepted();
-      if (restResourceUtil.getRequestURL().isPresent()) {
-        final String captureURL = String.format("%s/%s", restResourceUtil.getRequestURL().get(), captureContext.getCaptureID());
-        builder.header(CommonConstants.LOCATION, captureURL).header(CommonConstants.GS1_EPCIS_VERSION, restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion())).header(CommonConstants.GS1_CBV_VERSION, restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_0.getVersion())).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
+      if (requestURL.isPresent()) {
+        final String captureURL = String.format("%s/%s", requestURL.get(), captureContext.getCaptureID());
+        builder.header(CommonConstants.LOCATION, captureURL).header(CommonConstants.GS1_EPCIS_VERSION, epcisVersion).header(CommonConstants.GS1_CBV_VERSION, cbvVersion).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
       }
       return builder.build();
-    }).onFailure().recoverWithItem(ex -> Response.status(Response.Status.BAD_REQUEST).entity(Map.of("error", ex.getClass().getSimpleName(), "detail", ex.getMessage())).build());
+    }).onFailure(ex -> !(ex instanceof CaptureLimitExceededException)).recoverWithItem(ex -> Response.status(Response.Status.BAD_REQUEST).entity(Map.of("error", ex.getClass().getSimpleName(), "detail", ex.getMessage())).build());
+  }
+
+  /**
+   * The body as Vert.x delivers it. Read through an {@code InputStream} instead, RESTEasy Reactive
+   * moves any body above its 10 KB input buffer to a blocking stream on a worker.
+   */
+  static Multi<ByteBuffer> body(HttpServerRequest request) {
+    return io.vertx.mutiny.core.http.HttpServerRequest.newInstance(request).toMulti()
+        .map(buffer -> ByteBuffer.wrap(buffer.getBytes()));
   }
 
   @Override
