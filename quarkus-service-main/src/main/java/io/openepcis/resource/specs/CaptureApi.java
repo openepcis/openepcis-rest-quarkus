@@ -26,12 +26,11 @@ import io.openepcis.resource.ResponseBodyExamples;
 import io.quarkus.security.PermissionsAllowed;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
-import jakarta.validation.Valid;
+import io.vertx.core.http.HttpServerRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.io.InputStream;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.ParameterIn;
 import org.eclipse.microprofile.openapi.annotations.headers.Header;
@@ -39,6 +38,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameters;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
@@ -489,7 +489,19 @@ public interface CaptureApi {
     MediaType.TEXT_XML,
     "application/ld+json"
   })
+  @RequestBody(
+      required = true,
+      description =
+          "The EPCIS document to capture. It is read as it arrives, without a thread waiting for"
+              + " it, and refused with 413 once it passes the capture file size limit, with or"
+              + " without a Content-Length.",
+      content = {
+        @Content(mediaType = "application/ld+json"),
+        @Content(mediaType = MediaType.APPLICATION_JSON),
+        @Content(mediaType = MediaType.APPLICATION_XML),
+        @Content(mediaType = MediaType.TEXT_XML)
+      })
   public Uni<Response> capturePost(
-      @Context SecurityIdentity securityIdentity, @Valid InputStream body)
+      @Context SecurityIdentity securityIdentity, @Context HttpServerRequest request)
       throws JsonProcessingException;
 }
