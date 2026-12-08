@@ -172,7 +172,7 @@ public interface ReadPointsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getReadPoint(
       @Context SecurityIdentity securityIdentity,
@@ -271,7 +271,7 @@ public interface ReadPointsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{readPoint}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfReadPoint(
       @Context SecurityIdentity securityIdentity,
@@ -652,13 +652,7 @@ public interface ReadPointsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{readPoint}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromReadPoints(
       @Context SecurityIdentity securityIdentity,
@@ -765,8 +759,6 @@ public interface ReadPointsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @OPTIONS
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getReadPointOptions();
 
   @Tag(
@@ -876,8 +868,6 @@ public interface ReadPointsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{readPoint}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> readPointOptions(@RestPath String readPoint);
 
   @Tag(
@@ -991,13 +981,5 @@ public interface ReadPointsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{readPoint}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> readPointEventsOptions(@RestPath String readPoint);
 }

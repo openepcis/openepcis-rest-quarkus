@@ -78,7 +78,7 @@ public class PageTokenResource {
       })
   @DELETE
   @Path("{token}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> deleteNextPageToken(@RestPath("token") String token) {
     // Uni, so 204 means the token really is invalidated: the service used to

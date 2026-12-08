@@ -173,7 +173,7 @@ public interface DispositionsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getDispositions(
       @Context SecurityIdentity securityIdentity,
@@ -268,7 +268,7 @@ public interface DispositionsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{disposition}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfDisposition(
       @Context SecurityIdentity securityIdentity,
@@ -650,13 +650,7 @@ public interface DispositionsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{disposition}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromDispositions(
       @Context SecurityIdentity securityIdentity,
@@ -763,8 +757,6 @@ public interface DispositionsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @OPTIONS
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getDispositionsOptions();
 
   @Tag(
@@ -878,8 +870,6 @@ public interface DispositionsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{disposition}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> dispositionOptions(@RestPath String disposition);
 
   @Tag(
@@ -993,13 +983,5 @@ public interface DispositionsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{disposition}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> dispositionEventsOptions(@RestPath String disposition);
 }
