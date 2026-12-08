@@ -172,7 +172,7 @@ public interface ReadPointsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getReadPoint(
       @Context SecurityIdentity securityIdentity,
@@ -271,7 +271,7 @@ public interface ReadPointsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{readPoint}")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfReadPoint(
       @Context SecurityIdentity securityIdentity,
@@ -652,7 +652,7 @@ public interface ReadPointsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{readPoint}/events")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromReadPoints(
       @Context SecurityIdentity securityIdentity,

@@ -172,7 +172,7 @@ public interface EPCsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEPCS(
       @Context SecurityIdentity securityIdentity,
@@ -266,7 +266,7 @@ public interface EPCsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{epc}")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfEPC(
       @Context SecurityIdentity securityIdentity, @Context UriInfo uriInfo, @RestPath String epc);
@@ -646,7 +646,7 @@ public interface EPCsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{epc}/events")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromEPCS(
       @Context SecurityIdentity securityIdentity,

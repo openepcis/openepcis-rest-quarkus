@@ -173,7 +173,7 @@ public interface BizStepsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getBizSteps(
       @Context SecurityIdentity securityIdentity,
@@ -268,7 +268,7 @@ public interface BizStepsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{bizStep}")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfBizStep(
       @Context SecurityIdentity securityIdentity,
@@ -649,7 +649,7 @@ public interface BizStepsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{bizStep}/events")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromBizSteps(
       @Context SecurityIdentity securityIdentity,

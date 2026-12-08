@@ -43,9 +43,9 @@ import org.junit.jupiter.api.Test;
  *
  * <ul>
  *   <li>A JSON-LD document (an answer with {@code @context}: the event queries and the top-level
- *       collections) offers {@code application/ld+json} first, so a client that accepts anything
- *       gets it announced as what it is; {@code application/json}, the type the GS1 OpenAPI lists,
- *       follows for a client that asks for plain JSON.
+ *       collections) offers {@code application/json} first, the type the GS1 EPCIS 2.0 OpenAPI
+ *       lists, so a client that accepts anything (or sends no Accept) gets what the standard
+ *       promises; {@code application/ld+json} follows for a client that asks for JSON-LD.
  *   <li>An answer without {@code @context} never claims {@code application/ld+json}.
  *   <li>Every endpoint offers {@code application/json}: a GS1 client asking for it never gets 406.
  *   <li>No endpoint offers {@code application/problem+json} for its success: a problem is an
@@ -94,12 +94,12 @@ class MediaTypeContractTest {
   }
 
   @Test
-  void jsonLdDocumentsAnnounceJsonLdFirstAndJsonSecond() throws Exception {
+  void jsonLdDocumentsOfferJsonFirstAndJsonLdSecond() throws Exception {
     final List<String> wrong = new ArrayList<>();
     for (Endpoint e : endpoints()) {
       if (jsonLdDocument(e.type(), e.method())
-          && !(e.produces().size() >= 2 && e.produces().get(0).equals(LD_JSON)
-              && e.produces().get(1).equals(MediaType.APPLICATION_JSON))) {
+          && !(e.produces().size() >= 2 && e.produces().get(0).equals(MediaType.APPLICATION_JSON)
+              && e.produces().get(1).equals(LD_JSON))) {
         wrong.add(e.toString());
       }
     }

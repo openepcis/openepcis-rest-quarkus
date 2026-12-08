@@ -427,7 +427,7 @@ public interface EventsApi {
       })
   @GET
   @Path("events")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> eventsGet(
       @Context SecurityIdentity securityIdentity, @Context UriInfo uriInfo);
@@ -538,7 +538,7 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @GET
   @Path("events/{eventID}")
-  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
+  @Produces({MediaType.APPLICATION_JSON, "application/ld+json", MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventById(@Context SecurityIdentity securityIdentity, @RestPath String eventID);
 
