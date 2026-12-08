@@ -68,7 +68,7 @@ public class UserExtensionResource {
   @POST
   @Path("jsonSchema")
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
-  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON})
   public Response userExtensionJSonSchemaPost(@Context SecurityIdentity securityIdentity, @NotNull @RestQuery String namespace, @NotNull @RestQuery String defaultPrefix, @RestQuery String jsonldContextUrl, @NotNull InputStream inputStream) {
     java.nio.file.Path path = null;
     try {
@@ -96,7 +96,7 @@ public class UserExtensionResource {
   @APIResponses({@APIResponse(responseCode = "200", description = "Successful import of JSON schema provided by the " + "client. "), @APIResponse(responseCode = "401", description = "Authorization information is missing or invalid.", content = @Content(schema = @Schema(implementation = ProblemResponseBody.class), example = ResponseBodyExamples.RESPONSE_401_UNAUTHORIZED_REQUEST)), @APIResponse(responseCode = "403", description = "Client is unauthorized to access this resource.", content = @Content(schema = @Schema(implementation = ProblemResponseBody.class), example = ResponseBodyExamples.RESPONSE_403_CLIENT_UNAUTHORIZED)), @APIResponse(responseCode = "500", description = "An error occurred on the backend.", content = @Content(schema = @Schema(implementation = ProblemResponseBody.class), example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))})
   @POST
   @Path("jsonSchema/url")
-  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON})
   public Response userExtensionJSonSchemaUrlPost(@Context SecurityIdentity securityIdentity, @NotNull @RestQuery String url, @NotNull @RestQuery String defaultPrefix) {
     try {
       userExtensionService.storeJsonSchema(new URL(url), defaultPrefix, restResourceUtil.getUserId(securityIdentity));
@@ -112,7 +112,7 @@ public class UserExtensionResource {
   @PUT
   @Path("jsonSchema")
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
-  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON})
   public Response updateUserExtensionSchema(@Context SecurityIdentity securityIdentity, @NotNull @RestQuery String namespace, @NotNull @RestQuery String defaultPrefix, @NotNull InputStream inputStream) {
     java.nio.file.Path path = null;
     try {

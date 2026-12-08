@@ -172,7 +172,7 @@ public interface EPCsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEPCS(
       @Context SecurityIdentity securityIdentity,
@@ -266,7 +266,7 @@ public interface EPCsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{epc}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfEPC(
       @Context SecurityIdentity securityIdentity, @Context UriInfo uriInfo, @RestPath String epc);
@@ -646,13 +646,7 @@ public interface EPCsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{epc}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromEPCS(
       @Context SecurityIdentity securityIdentity,
@@ -766,8 +760,6 @@ public interface EPCsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @OPTIONS
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEpcsOptions();
 
   @Tag(
@@ -881,8 +873,6 @@ public interface EPCsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{epc}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> epcOptions(@RestPath String epc);
 
   @Tag(
@@ -997,13 +987,5 @@ public interface EPCsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{epc}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> epcEventsOptions(@RestPath String epc);
 }

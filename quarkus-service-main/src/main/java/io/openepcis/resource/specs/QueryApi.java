@@ -180,7 +180,7 @@ public interface QueryApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesGet(
       @Valid @RestQuery String nextPageToken,
@@ -276,7 +276,7 @@ public interface QueryApi {
       })
   @PermissionsAllowed("query")
   @POST
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   @RequestBody(
       required = true,
@@ -421,7 +421,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @GET
   @Path("{queryName}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesQueryNameGet(@RestPath String queryName);
 
@@ -684,13 +684,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @GET
   @Path("{queryName}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesQueryNameEventsGet(
       @Context SecurityIdentity securityIdentity,
@@ -810,8 +804,6 @@ public interface QueryApi {
       })
   @PermissionsAllowed("query")
   @OPTIONS
-  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Response queriesOptions();
 
   @Operation(
@@ -861,7 +853,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @DELETE
   @Path("{queryName}")
-  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesQueryNameDelete(@RestPath String queryName);
 
@@ -990,8 +982,6 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{queryName}/events")
-  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Response queriesQueryNameEventsOptions();
 
   @Tags(
@@ -1088,8 +1078,6 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{queryName}")
-  @Produces({MediaType.APPLICATION_JSON, "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Response queriesQueryNameOptions(
       @RestPath String queryName, @RestHeader(value = "GS1-Extensions") String gs1Extensions);
 
@@ -1223,7 +1211,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @GET
   @Path("{queryName}/subscriptions")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesQueryNameSubscriptionGet(
       @RestPath String queryName,
@@ -1373,7 +1361,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @POST
   @Path("{queryName}/subscriptions")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   @RequestBody(
       content =
@@ -1501,7 +1489,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @GET
   @Path("{queryName}/subscriptions/{subscriptionID}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesSubscriptionIDGet(
       @RestPath String subscriptionID, @RestPath String queryName);
@@ -1568,7 +1556,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @DELETE
   @Path("{queryName}/subscriptions/{subscriptionID}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesSubscriptionIDDelete(
       @RestPath String queryName, @RestPath String subscriptionID);
@@ -1675,8 +1663,6 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{queryName}/subscriptions")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesQueryNameSubscriptionOptions();
 
   @Tag(
@@ -1774,7 +1760,5 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{queryName}/subscriptions/{subscriptionID}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesSubscriptionIDOptions();
 }

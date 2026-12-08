@@ -55,18 +55,14 @@ public class EventTypesTopLevelResource implements IsTopLevelResource, EventType
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> getEventTypes(SecurityIdentity securityIdentity, Integer perPage, String nextPageToken, UriInfo uriInfo) {
-        if (restResourceUtil.getAcceptHeader().isPresent()) {
-            final ObjectNode node = objectMapper.createObjectNode();
-            node.put(CommonConstants.CONTEXT, CommonConstants.EPCIS_DEFAULT_NAMESPACE);
-            node.put(TYPE, COLLECTION);
-            ArrayNode members = objectMapper.createArrayNode();
-            Set.of(EPCISEventTypes.values()).stream().filter(t -> !EPCISEventTypes.ALL.equals(t)).map(t -> t.toString()).sorted().forEach(members::add);
-            node.putIfAbsent("member", members);
-            return Uni.createFrom().item(Response.ok(node).build());
-        } else {
-            log.warn("ObjectMapper or HttpServletRequest not configured in default EventsApi interface so no example is generated");
-        }
-        return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+        // the answer does not depend on Accept: without one it used to be a 501
+        final ObjectNode node = objectMapper.createObjectNode();
+        node.put(CommonConstants.CONTEXT, CommonConstants.EPCIS_DEFAULT_NAMESPACE);
+        node.put(TYPE, COLLECTION);
+        ArrayNode members = objectMapper.createArrayNode();
+        Set.of(EPCISEventTypes.values()).stream().filter(t -> !EPCISEventTypes.ALL.equals(t)).map(t -> t.toString()).sorted().forEach(members::add);
+        node.putIfAbsent("member", members);
+        return Uni.createFrom().item(Response.ok(node).build());
     }
 
     @PermissionsAllowed("query")

@@ -165,13 +165,7 @@ public interface CaptureJobApi {
   @PermissionsAllowed("capture")
   @GET
   @Path("{captureID}")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({
     MediaType.APPLICATION_JSON,
     MediaType.TEXT_XML,
@@ -307,13 +301,7 @@ public interface CaptureJobApi {
       })
   @PermissionsAllowed("capture")
   @GET
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({
     MediaType.APPLICATION_JSON,
     "application/ld+json",

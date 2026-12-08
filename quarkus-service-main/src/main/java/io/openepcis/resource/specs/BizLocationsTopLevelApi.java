@@ -175,7 +175,7 @@ public interface BizLocationsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @GET
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getBizLocations(
       @Context SecurityIdentity securityIdentity,
@@ -270,7 +270,7 @@ public interface BizLocationsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{bizLocation}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getSubResourceOfBizLocation(
       @Context SecurityIdentity securityIdentity,
@@ -651,13 +651,7 @@ public interface BizLocationsTopLevelApi {
   @PermissionsAllowed("query")
   @GET
   @Path("/{bizLocation}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsFromBizLocations(
       @Context SecurityIdentity securityIdentity,
@@ -764,8 +758,6 @@ public interface BizLocationsTopLevelApi {
       })
   @PermissionsAllowed("query")
   @OPTIONS
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getBizLocationsOptions();
 
   @Tag(
@@ -875,8 +867,6 @@ public interface BizLocationsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{bizLocation}")
-  @Produces({MediaType.APPLICATION_JSON, "application/problem+json", "application/ld+json"})
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> bizLocationOptions(@RestPath String bizLocation);
 
   @Tag(
@@ -990,13 +980,5 @@ public interface BizLocationsTopLevelApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("{bizLocation}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> bizLocationEventsOptions(@RestPath String bizLocation);
 }

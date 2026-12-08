@@ -427,13 +427,7 @@ public interface EventsApi {
       })
   @GET
   @Path("events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> eventsGet(
       @Context SecurityIdentity securityIdentity, @Context UriInfo uriInfo);
@@ -544,13 +538,7 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @GET
   @Path("events/{eventID}")
-  @Produces({
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    MediaType.APPLICATION_JSON,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({"application/ld+json", MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventById(@Context SecurityIdentity securityIdentity, @RestPath String eventID);
 
@@ -653,14 +641,6 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> getEventsOptions();
 
   @Tag(
@@ -772,14 +752,6 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("events/{eventID}")
-  @Produces({
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    MediaType.APPLICATION_JSON,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> eventsEventIdOptions();
 
   @Tag(
@@ -881,14 +853,6 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("eventTypes")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> eventTypesOptions();
 
   @Tag(
@@ -997,14 +961,6 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("eventTypes/{eventType}")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> eventsEventTypeOptions();
 
   @Tag(
@@ -1112,13 +1068,5 @@ public interface EventsApi {
   @PermissionsAllowed("query")
   @OPTIONS
   @Path("eventTypes/{eventType}/events")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   Uni<Response> eventsOptions();
 }

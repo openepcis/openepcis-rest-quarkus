@@ -182,13 +182,7 @@ public interface EventsCaptureApi {
   @POST
   @Path("/events")
   @Tag(name = "Capture", description = "Endpoints to capture EPCIS events in bulk or individually.")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/problem+json",
-    "application/ld+json"
-  })
+  @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, MediaType.TEXT_XML})
   @Consumes({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "application/ld+json"})
   @RequestBody(
       required = true,

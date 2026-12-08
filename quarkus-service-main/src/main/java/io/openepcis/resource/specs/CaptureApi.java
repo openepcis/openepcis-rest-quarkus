@@ -192,13 +192,6 @@ public interface CaptureApi {
   @PermissionsAllowed("capture")
   @OPTIONS
   @Path("{captureID}")
-  @Produces({
-    MediaType.APPLICATION_JSON,
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    "application/ld+json"
-  })
-  @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Response captureCaptureIDOptions();
 
   @Tags(
@@ -353,13 +346,6 @@ public interface CaptureApi {
       })
   @PermissionsAllowed("capture")
   @OPTIONS
-  @Produces({
-    MediaType.APPLICATION_XML,
-    MediaType.TEXT_XML,
-    MediaType.APPLICATION_JSON,
-    "application/ld+json"
-  })
-  @Consumes({MediaType.WILDCARD, MediaType.APPLICATION_JSON, "application/ld+json"})
   public Response captureOptions();
 
   @Operation(
@@ -482,7 +468,7 @@ public interface CaptureApi {
       })
   @PermissionsAllowed("capture")
   @POST
-  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
+  @Produces({MediaType.APPLICATION_JSON})
   @Consumes({
     MediaType.APPLICATION_JSON,
     MediaType.APPLICATION_XML,
