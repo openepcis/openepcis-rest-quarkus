@@ -861,7 +861,7 @@ public interface QueryApi {
   @PermissionsAllowed("query")
   @DELETE
   @Path("{queryName}")
-  @Produces({"application/problem+json", "application/ld+json"})
+  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
   @Consumes({MediaType.APPLICATION_JSON, "application/ld+json"})
   public Uni<Response> queriesQueryNameDelete(@RestPath String queryName);
 

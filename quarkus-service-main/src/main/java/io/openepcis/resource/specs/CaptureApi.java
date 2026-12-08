@@ -482,7 +482,7 @@ public interface CaptureApi {
       })
   @PermissionsAllowed("capture")
   @POST
-  @Produces({"application/problem+json", "application/ld+json"})
+  @Produces({"application/problem+json", "application/ld+json", MediaType.APPLICATION_JSON})
   @Consumes({
     MediaType.APPLICATION_JSON,
     MediaType.APPLICATION_XML,
