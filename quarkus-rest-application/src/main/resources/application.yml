@@ -99,6 +99,13 @@ repository:
   epcis:
     event:
       index: epcis-event
+      # The period one event index covers: month (<index>-2025-03) or year (<index>-2025). Every
+      # index is a shard a point in time opens a search context on, so year allows far more paged
+      # queries at once; month only pays off at gigabytes a month. Changing it on a store that
+      # holds events needs them reindexed first: startup refuses event indices of another period.
+      index-period: month
+    # Retry-After of the 503 a client gets when the event store refuses for load.
+    store-busy-retry-after: 5s
     query:
       index: epcis-query
     subscription:
