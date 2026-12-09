@@ -16,46 +16,31 @@
 package io.openepcis.ratelimit.exception;
 
 import io.openepcis.model.rest.ProblemResponseBody;
-import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.ext.ExceptionMapper;
-import jakarta.ws.rs.ext.Provider;
+import io.openepcis.model.rest.exception.ProblemResponses;
+import jakarta.ws.rs.core.HttpHeaders;
 import org.jboss.resteasy.reactive.RestResponse;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
-/***
- * Custom ExceptionMapper class to override response during RateLimitingInterceptor.RateLimitExceededException
- * When user exceeds the number of API request permitted for them within a permitted span of time then this class kicks-in and \
- * the exception messages from here are shown during the RateLimitingInterceptor.RateLimitExceededException.
+/**
+ * Answers a client over its rate limit: 429 with problem details and {@code Retry-After} in whole
+ * seconds, rounded up (RFC 9110, 10.2.3: delay-seconds is a non-negative integer, so "2.5
+ * seconds" is no Retry-After a client can read).
  */
-@Provider
-public class RateLimitExceptionMapper implements ExceptionMapper<RateLimitExceededException> {
-  /**
-   * Method to override the default RateLimitingInterceptor.RateLimitExceededException and generate
-   * Response
-   *
-   * @param exception the exception to map to a response.
-   * @return the Response with custom message
-   */
-  @Override
-  public Response toResponse(final RateLimitExceededException exception) {
-    // Convert the nanoseconds refill time to seconds
-    final double waitTimeInSeconds =
-        (double) exception.getConsumptionProbe().getNanosToWaitForRefill() / 1_000_000_000;
+public class RateLimitExceptionMapper {
 
-    final ProblemResponseBody problemResponseBody =
+  @ServerExceptionMapper
+  public RestResponse<ProblemResponseBody> toResponse(final RateLimitExceededException exception, final HttpHeaders headers) {
+    final long nanos = exception.getConsumptionProbe().getNanosToWaitForRefill();
+    final long retryAfter = Math.max(1, (nanos + 999_999_999L) / 1_000_000_000L);
+    final ProblemResponseBody body =
         ProblemResponseBody.fromException(exception, RestResponse.Status.TOO_MANY_REQUESTS)
-            .detail(
-                "You have exceeded the allowed number of requests. Please wait and try again after : "
-                    + waitTimeInSeconds
-                    + " seconds")
+            .detail("You have exceeded the allowed number of requests. Please retry in " + retryAfter + " seconds.")
             .instance(exception.getUrlEndpoint());
-
-    // Build the response with header information and body
-    return Response.status(Response.Status.TOO_MANY_REQUESTS)
-        .entity(problemResponseBody)
+    return RestResponse.ResponseBuilder.fromResponse(ProblemResponses.of(RestResponse.Status.TOO_MANY_REQUESTS, body, headers))
         .header("RateLimit-Endpoint", exception.getUrlEndpoint())
         .header("RateLimit-Limit", exception.getPermittedUses())
         .header("RateLimit-Remaining", exception.getConsumptionProbe().getRemainingTokens())
-        .header("Retry-After", waitTimeInSeconds + " seconds")
+        .header("Retry-After", Long.toString(retryAfter))
         .build();
   }
 }
