@@ -80,27 +80,27 @@ public class EventsResource implements IsTopLevelResource, EventsApi {
 
   @PermissionsAllowed("query")
   public Uni<Response> getEventsOptions() {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   public Uni<Response> eventsEventIdOptions() {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   public Uni<Response> eventTypesOptions() {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   public Uni<Response> eventsEventTypeOptions() {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   public Uni<Response> eventsOptions() {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @Override

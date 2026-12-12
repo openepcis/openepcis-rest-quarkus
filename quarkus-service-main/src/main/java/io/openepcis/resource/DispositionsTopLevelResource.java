@@ -93,19 +93,19 @@ public class DispositionsTopLevelResource implements IsTopLevelResource, Disposi
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> getDispositionsOptions() {
-        return null;
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> dispositionOptions(String disposition) {
-        return null;
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> dispositionEventsOptions(String disposition) {
-        return null;
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @Override

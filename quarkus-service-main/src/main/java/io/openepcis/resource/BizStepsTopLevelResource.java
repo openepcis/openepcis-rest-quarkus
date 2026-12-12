@@ -96,19 +96,19 @@ public class BizStepsTopLevelResource implements IsTopLevelResource, BizStepsTop
   @PermissionsAllowed("query")
   @Override
   public Uni<Response> getBizStepsOptions() {
-    return null;
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   @Override
   public Uni<Response> bizStepOptions(String bizStep) {
-    return null;
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   @Override
   public Uni<Response> bizStepEventsOptions(String bizStep) {
-    return null;
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")

@@ -20,6 +20,7 @@ import io.openepcis.config.ApplicationConfigService;
 import io.openepcis.model.epcis.format.CBVFormat;
 import io.openepcis.model.epcis.format.EPCFormat;
 import io.openepcis.model.epcis.format.FormatPreference;
+import io.openepcis.resource.HeaderConstants;
 import io.openepcis.resource.RestResourceUtil;
 import io.openepcis.service.api.SubscriptionService;
 import io.openepcis.subscription.WebSocketRecord;
@@ -31,10 +32,12 @@ import jakarta.annotation.PreDestroy;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import io.openepcis.model.epcis.exception.NoSuchNameException;
 import jakarta.websocket.*;
 import jakarta.websocket.server.ServerEndpoint;
 import jakarta.ws.rs.core.Context;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.List;
@@ -133,14 +136,15 @@ public class QueriesWebSocket {
 		String epcisVersion = io.openepcis.resource.ParameterConstants.DEFAULT_EPCIS_VERSION_PARAMETER_VALUE;
 		try {
 			Map<String, List<String>> headers = QueriesWebSocketConfigurator.getHeaders();
-			if (CollectionUtils.isNotEmpty(headers.get("GS1-EPC-Format"))) {
-				epcFormat = headers.get("GS1-EPC-Format").get(0);
+			if (CollectionUtils.isNotEmpty(headers.get(HeaderConstants.GS1_EPC_FORMAT))) {
+				epcFormat = headers.get(HeaderConstants.GS1_EPC_FORMAT).get(0);
 			}
-			if (CollectionUtils.isNotEmpty(headers.get("GS1-CBV-Format"))) {
-				cbvFormat = headers.get("GS1-CBV-Format").get(0);
+			final String cbvFormatHeader = CollectionUtils.isNotEmpty(headers.get(HeaderConstants.GS1_CBV_XML_FORMAT)) ? HeaderConstants.GS1_CBV_XML_FORMAT : HeaderConstants.LEGACY_GS1_CBV_FORMAT;
+			if (CollectionUtils.isNotEmpty(headers.get(cbvFormatHeader))) {
+				cbvFormat = headers.get(cbvFormatHeader).get(0);
 			}
-			if (CollectionUtils.isNotEmpty(headers.get("GS1-EPCIS-Version"))) {
-				epcisVersion = headers.get("GS1-EPCIS-Version").get(0);
+			if (CollectionUtils.isNotEmpty(headers.get(HeaderConstants.GS1_EPCIS_VERSION))) {
+				epcisVersion = headers.get(HeaderConstants.GS1_EPCIS_VERSION).get(0);
 			}
 			QueriesWebSocketConfigurator.clearHeaders();
 			if (null != session.getRequestURI()) {
@@ -151,7 +155,7 @@ public class QueriesWebSocket {
 					log.info("queryName={} is subscribed with sessionID={}", queryName, session.getId());
 				}, throwable -> {
 					try {
-						session.close(new CloseReason(CloseReason.CloseCodes.PROTOCOL_ERROR, throwable.getMessage()));
+						session.close(closeReasonFor(throwable));
 					} catch (IOException e) {
 						throw new RuntimeException(e);
 					}
@@ -160,9 +164,49 @@ public class QueriesWebSocket {
 				session.close(new CloseReason(CloseReason.CloseCodes.CANNOT_ACCEPT, "invalid URI"));
 			}
 		} catch (Exception exception) {
-			session.close(new CloseReason(CloseReason.CloseCodes.PROTOCOL_ERROR, exception.getMessage()));
+			session.close(new CloseReason(CloseReason.CloseCodes.PROTOCOL_ERROR, withinCloseFrame(StringUtils.defaultString(exception.getMessage()))));
 		}
 	}
+
+	/**
+	 * The close of a socket whose subscription could not be made. A query name that does not exist
+	 * closed with 1002 (protocol error), which reads as a client bug; it now closes with 4404, the
+	 * 4000 range being free for applications, so the client can tell "no such query" (the 404 of
+	 * the plain GET) from a fault. The reason is cut to the 123 bytes a close frame carries.
+	 */
+	static CloseReason closeReasonFor(final Throwable failure) {
+		final String message = withinCloseFrame(StringUtils.defaultString(failure.getMessage()));
+		if (failure instanceof NoSuchNameException) {
+			return new CloseReason(CloseReason.CloseCodes.getCloseCode(CLOSE_NO_SUCH_NAME), message);
+		}
+		return new CloseReason(CloseReason.CloseCodes.PROTOCOL_ERROR, message);
+	}
+
+	/** The longest reason a close frame carries, in UTF-8 bytes (RFC 6455, 5.5: 125 minus the code). */
+	static final int CLOSE_REASON_MAX_BYTES = 123;
+
+	/** The reason cut to whole characters within {@value #CLOSE_REASON_MAX_BYTES} UTF-8 bytes. */
+	static String withinCloseFrame(final String reason) {
+		if (reason.getBytes(StandardCharsets.UTF_8).length <= CLOSE_REASON_MAX_BYTES) {
+			return reason;
+		}
+		final StringBuilder cut = new StringBuilder();
+		int bytes = 0;
+		for (int i = 0; i < reason.length(); ) {
+			final int codePoint = reason.codePointAt(i);
+			final int size = new String(Character.toChars(codePoint)).getBytes(StandardCharsets.UTF_8).length;
+			if (bytes + size > CLOSE_REASON_MAX_BYTES) {
+				break;
+			}
+			cut.appendCodePoint(codePoint);
+			bytes += size;
+			i += Character.charCount(codePoint);
+		}
+		return cut.toString();
+	}
+
+	/** Close code for a named query that does not exist, mirroring HTTP 404. */
+	static final int CLOSE_NO_SUCH_NAME = 4404;
 
 	@OnClose
 	public void onClose(Session session, CloseReason closeReason) {

@@ -22,9 +22,12 @@ import io.openepcis.constants.EPCISVersion;
 import io.openepcis.resource.RestResourceUtil;
 import io.quarkus.arc.ClientProxy;
 import io.vertx.core.http.HttpMethod;
+import org.apache.commons.lang3.StringUtils;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.container.ResourceInfo;
 import java.util.List;
 import java.util.Map;
@@ -47,8 +50,12 @@ public class RootDiscoveryResponseFilter {
 
   @ServerResponseFilter
   public void getFilter(ContainerResponseContext responseContext, ResourceInfo resourceInfo) {
-    if (restResourceUtil.getRequestURL().isPresent() && restResourceUtil.getHttpMethod().isPresent() && HttpMethod.OPTIONS.equals(restResourceUtil.getHttpMethod().get())) {
-      final String requestUrl = restResourceUtil.getRequestURL().get();
+    // only a discovery that succeeded becomes a 204 with the discovery headers: a 401, 403 or 406
+    // keeps its status and problem body
+    final boolean succeeded = responseContext.getStatusInfo().getFamily() == Response.Status.Family.SUCCESSFUL;
+    if (succeeded && restResourceUtil.getRequestURL().isPresent() && restResourceUtil.getHttpMethod().isPresent() && HttpMethod.OPTIONS.equals(restResourceUtil.getHttpMethod().get())) {
+      // the path alone: OPTIONS /events?x=1 discovers /events as well
+      final String requestUrl = StringUtils.substringBefore(restResourceUtil.getRequestURL().get(), "?");
       if (ROOT_RESOURCES.stream().anyMatch(p -> p.matcher(requestUrl).matches())) {
         {
           final Map<String, String> headers = restResourceUtil.getDiscoverOptionHeaders(findCaptureEventService(requestUrl));
@@ -61,6 +68,9 @@ public class RootDiscoveryResponseFilter {
           AllowedMethods.of(resourceInfo.getResourceClass(), resourceInfo.getResourceMethod(), extensionsOf(resourceInfo.getResourceClass()))
               .ifPresent(allow -> responseContext.getHeaders().put(ALLOW, List.of(allow)));
           responseContext.setStatus(204);
+          // a 204 has no content, so it has no content type either (/queries sent application/json)
+          responseContext.setEntity(null);
+          responseContext.getHeaders().remove(HttpHeaders.CONTENT_TYPE);
         }
       }
     }
@@ -79,7 +89,7 @@ public class RootDiscoveryResponseFilter {
 
   private Optional<CaptureEventService> findCaptureEventService(final String requestUrl) {
     if (captureEventManagementServices.isResolvable() && requestUrl.startsWith("/capture")) {
-      return captureEventManagementServices.get().getCaptureEventService(restResourceUtil.epcisFormat().orElse(EPCISFormat.JSON_LD), restResourceUtil.epcisVersion().orElse(EPCISVersion.VERSION_2_0_1));
+      return captureEventManagementServices.get().getCaptureEventService(restResourceUtil.epcisFormat().orElse(EPCISFormat.JSON_LD), restResourceUtil.epcisVersion().orElseGet(() -> EPCISVersion.fromString(restResourceUtil.epcisVersionDefault()).orElseThrow()));
     }
     return Optional.empty();
   }

@@ -37,6 +37,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import java.net.URI;
 import java.util.List;
+import java.util.Arrays;
+import jakarta.ws.rs.NotFoundException;
 import java.util.Optional;
 import java.util.Set;
 import static io.openepcis.service.util.Constants.*;
@@ -58,7 +60,7 @@ public class EventTypesTopLevelResource implements IsTopLevelResource, EventType
         // the answer does not depend on Accept: without one it used to be a 501
         final ObjectNode node = objectMapper.createObjectNode();
         node.put(CommonConstants.CONTEXT, CommonConstants.EPCIS_DEFAULT_NAMESPACE);
-        node.put(TYPE, COLLECTION);
+        node.put(TYPE, CommonConstants.COLLECTION);
         ArrayNode members = objectMapper.createArrayNode();
         Set.of(EPCISEventTypes.values()).stream().filter(t -> !EPCISEventTypes.ALL.equals(t)).map(t -> t.toString()).sorted().forEach(members::add);
         node.putIfAbsent("member", members);
@@ -68,6 +70,7 @@ public class EventTypesTopLevelResource implements IsTopLevelResource, EventType
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> getSubResourceOfEventTypes(SecurityIdentity securityIdentity, UriInfo uriInfo, String eventType) {
+        requireKnown(eventType);
         final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
         final URI uri = uriInfo.getBaseUriBuilder().path(EventTypesTopLevelApi.class).path(eventType).path(EVENTS).build();
         final Link link = Link.fromUri(uri).rel(EVENTS).build();
@@ -79,6 +82,7 @@ public class EventTypesTopLevelResource implements IsTopLevelResource, EventType
 
     @PermissionsAllowed("query")
     public Uni<Response> getEventsFromEventTypes(SecurityIdentity securityIdentity, String eventType, Integer perPage, String nextPageToken, UriInfo uriInfo) {
+        requireKnown(eventType);
         final QueryContext ctx = restResourceUtil.queryContext();
         final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
         if (StringUtils.isNotBlank(nextPageToken)) {
@@ -95,6 +99,20 @@ public class EventTypesTopLevelResource implements IsTopLevelResource, EventType
                 builder.header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
                 return restResourceUtil.linkNextPage(response, ctx, builder).build();
             });
+        }
+    }
+
+    /**
+     * EPCIS 2.0 has exactly the five event types /eventTypes lists, so any other name is a resource
+     * that does not exist: 404. It used to answer 200 with an events link that could only be empty.
+     */
+    private static void requireKnown(final String eventType) {
+        // "all" is not one of the types GET /eventTypes lists, but /eventTypes/all/events has long
+        // answered with the events of every type and clients use it
+        final boolean known = eventType != null && Arrays.stream(EPCISEventTypes.values())
+            .anyMatch(t -> t.toString().equals(eventType.trim()));
+        if (!known) {
+            throw new NotFoundException("no event type " + eventType + "; the event types are those GET /eventTypes lists");
         }
     }
 

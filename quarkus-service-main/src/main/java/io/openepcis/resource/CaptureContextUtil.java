@@ -25,6 +25,8 @@ import io.openepcis.constants.EPCISFormat;
 import io.openepcis.constants.EPCISVersion;
 import io.openepcis.model.epcis.exception.CaptureLimitExceededException;
 import io.openepcis.model.epcis.exception.NotAcceptedException;
+import jakarta.ws.rs.BadRequestException;
+import io.openepcis.model.epcis.constants.CommonConstants;
 import io.openepcis.model.epcis.exception.UnsupportedMediaTypeException;
 import io.openepcis.model.epcis.format.CBVFormat;
 import io.openepcis.model.epcis.format.EPCFormat;
@@ -51,11 +53,11 @@ public class CaptureContextUtil {
 
   public CaptureContext createCaptureContext(final SecurityIdentity securityIdentity) {
     verifyRequestHeaders();
-    final String captureErrorBehaviour = getCaptureErrorBehaviour().orElse("rollback");
+    final String captureErrorBehaviour = getCaptureErrorBehaviour().orElse(CommonConstants.ROLLBACK);
     final String contentType = restResourceUtil.getContentType().orElseThrow(() -> new UnsupportedMediaTypeException("invalid content-type"));
     final Optional<Long> contentLength = restResourceUtil.getContentLength();
-    final EPCISVersion epcisVersion = restResourceUtil.epcisVersion().orElse(EPCISVersion.VERSION_2_0_1);
-    final CBVVersion cbvVersion = restResourceUtil.cbvVersion().orElse(CBVVersion.VERSION_2_0_0);
+    final EPCISVersion epcisVersion = restResourceUtil.epcisVersion().orElseGet(() -> EPCISVersion.fromString(restResourceUtil.epcisVersionDefault()).orElseThrow());
+    final CBVVersion cbvVersion = restResourceUtil.cbvVersion().orElseGet(() -> CBVVersion.fromString(restResourceUtil.cbvVersionDefault()).orElseThrow());
     final EPCISFormat epcisFormat = EPCISFormat.fromString(contentType).orElse(EPCISFormat.JSON_LD);
     if (contentLength.isPresent()) {
       final Optional<CaptureEventService> captureEventService = captureEventManagementService.getCaptureEventService(epcisFormat, epcisVersion);
@@ -75,41 +77,26 @@ public class CaptureContextUtil {
     return context;
   }
 
+  /**
+   * GS1-Capture-Error-Behaviour, case ignored and stored in the spelling of the standard (rollback,
+   * proceed); a value that is neither is refused with 400 instead of being stored as it came.
+   */
   public Optional<String> getCaptureErrorBehaviour() {
-    return Optional.ofNullable(request.getHeader(HeaderConstants.GS1_CAPTURE_ERROR_BEHAVIOUR));
+    return Optional.ofNullable(request.getHeader(HeaderConstants.GS1_CAPTURE_ERROR_BEHAVIOUR)).map(String::trim).map(value -> {
+      if (CommonConstants.ROLLBACK.equalsIgnoreCase(value)) {
+        return CommonConstants.ROLLBACK;
+      }
+      if (CommonConstants.PROCEED.equalsIgnoreCase(value)) {
+        return CommonConstants.PROCEED;
+      }
+      throw new BadRequestException(HeaderConstants.GS1_CAPTURE_ERROR_BEHAVIOUR + ": " + value + " is neither " + CommonConstants.ROLLBACK + " nor " + CommonConstants.PROCEED + ".");
+    });
   }
 
   public void verifyRequestHeaders() {
-    final Optional<String> epcisMin = Optional.ofNullable(request.getHeader(HeaderConstants.GS1_EPCIS_MIN));
-    if (epcisMin.isPresent()) {
-      if (captureEventManagementService.validate(EPCISVersion.class, epcisMin).isEmpty()) {
-        throw new NotAcceptedException(HeaderConstants.GS1_EPCIS_MIN);
-      }
-    }
-    final Optional<String> epcisMax = Optional.ofNullable(request.getHeader(HeaderConstants.GS1_EPCIS_MAX));
-    if (epcisMax.isPresent()) {
-      if (captureEventManagementService.validate(EPCISVersion.class, epcisMax).isEmpty()) {
-        throw new NotAcceptedException(HeaderConstants.GS1_EPCIS_MAX);
-      }
-    }
-    final Optional<String> cbvVersion = Optional.ofNullable(request.getHeader(HeaderConstants.GS1_CBV_VERSION));
-    if (cbvVersion.isPresent()) {
-      if (captureEventManagementService.validate(CBVVersion.class, cbvVersion).isEmpty()) {
-        throw new NotAcceptedException(HeaderConstants.GS1_CBV_VERSION);
-      }
-    }
-    final Optional<String> cbvMin = Optional.ofNullable(request.getHeader(HeaderConstants.GS1_CBV_MIN));
-    if (cbvMin.isPresent()) {
-      if (captureEventManagementService.validate(CBVVersion.class, cbvMin).isEmpty()) {
-        throw new NotAcceptedException(HeaderConstants.GS1_CBV_MIN);
-      }
-    }
-    final Optional<String> cbvMax = Optional.ofNullable(request.getHeader(HeaderConstants.GS1_CBV_MAX));
-    if (cbvMax.isPresent()) {
-      if (captureEventManagementService.validate(CBVVersion.class, cbvMax).isEmpty()) {
-        throw new NotAcceptedException(HeaderConstants.GS1_CBV_MAX);
-      }
-    }
+    // GS1-EPCIS-* and GS1-CBV-*: published releases within the advertised ranges, the same check
+    // as on every other endpoint (this used to refuse GS1-EPCIS-Max 2.0.1, the advertised max)
+    restResourceUtil.verifyVersionHeaders();
     final Optional<String> epcFormat = Optional.ofNullable(request.getHeader(HeaderConstants.GS1_EPC_FORMAT));
     if (epcFormat.isPresent()) {
       if (captureEventManagementService.validate(EPCFormat.class, epcFormat).isEmpty()) {
