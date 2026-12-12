@@ -418,6 +418,11 @@ public class RestResourceUtil {
   }
 
   public String getSupportedGS1Extensions() {
+    // an anonymous discovery learns the standard only: the registered extensions name the
+    // namespaces of the repository's users
+    if (securityIdentity == null || securityIdentity.isAnonymous()) {
+      return gs1ExtensionsHeader(java.util.List.of());
+    }
     return gs1ExtensionsHeader(
         userExtensionSchemaCache.getUserExtensionSchema().stream()
             .map(schema -> Map.entry(schema.getDefaultPrefix(), schema.getNamespace()))
