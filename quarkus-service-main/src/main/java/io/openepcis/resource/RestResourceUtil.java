@@ -259,7 +259,10 @@ public class RestResourceUtil {
       params.put(Constants.VISIBLE, true);
       uriInfo.getQueryParameters().entrySet().forEach(e -> {
         try {
-          List<String> values = e.getValue().stream().flatMap(v -> Arrays.stream(v.split(","))).toList();
+          // List values are separated by "|" (EPCIS 2.0 12.8.5, openapi pipeDelimited), split later
+          // by the query mapper. A comma is part of the value: TDS lets an EPC URN carry one raw, and
+          // splitting at it tore such a value apart.
+          List<String> values = List.copyOf(e.getValue());
           params.put(e.getKey(), getRequiredValueType(e.getKey(), values));
         } catch (IllegalArgumentException ex) {
           // Two very different things arrive here, and treating them alike was

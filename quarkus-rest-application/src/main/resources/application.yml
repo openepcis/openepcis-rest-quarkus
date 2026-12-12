@@ -228,7 +228,9 @@ quarkus:
     cors:
       enabled: true
       origins: "${QUARKUS_HTTP_CORS_ORIGINS:/.*/}"
-      exposed-headers: "${QUARKUS_HTTP_CORS_EXPOSED_HEADERS:Location,Link}"
+      # a browser client reads only the response headers listed here: discovery (OPTIONS) and
+      # notation are told in GS1-* headers, paging in Link, throttling in Retry-After/RateLimit-*
+      exposed-headers: "${QUARKUS_HTTP_CORS_EXPOSED_HEADERS:Location,Link,Allow,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Endpoint,GS1-EPCIS-Version,GS1-EPCIS-Min,GS1-EPCIS-Max,GS1-CBV-Version,GS1-CBV-Min,GS1-CBV-Max,GS1-EPC-Format,GS1-CBV-XML-Format,GS1-Extensions,GS1-Vendor-Version,GS1-EPCIS-Capture-Limit,GS1-EPCIS-Capture-File-Size-Limit,GS1-Capture-Error-Behaviour}"
     auth:
       policy:
         capture-policy:
