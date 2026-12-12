@@ -163,7 +163,7 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
         Optional<String> cbvFormatOptional = StringUtils.isEmpty(cbvFormat) ? Optional.empty() : Optional.of(cbvFormat);
         restResourceUtil.isGs1CBVXmlFormatHeaderApplicable(cbvFormatOptional, restResourceUtil.getAcceptHeader());
         restResourceUtil.validateFormatOfGS1Headers(epcisVersion, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.ofNullable(epcFormat), restResourceUtil.getCBVFormatValue(cbvFormatOptional));
-        final Uni<QuerySubscription> subscriptionUni = subscriptionService.subscribeViaWebhook(queryName, querySubscription, FormatPreference.getInstance(Optional.ofNullable(epcFormat), restResourceUtil.getCBVFormatValue(cbvFormatOptional)), restResourceUtil.subscriptionContext(), epcisVersion);
+        final Uni<QuerySubscription> subscriptionUni = subscriptionService.subscribeViaWebhook(queryName, querySubscription, FormatPreference.getInstance(Optional.of(StringUtils.isEmpty(epcFormat) ? ParameterConstants.DEFAULT_EPC_FORMAT_PARAMETER_VALUE : epcFormat), restResourceUtil.getCBVFormatValue(cbvFormatOptional)), restResourceUtil.subscriptionContext(), epcisVersion);
         final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
         return subscriptionUni.map(subscription -> {
             // A subscription now exists, so the answer is 201 with its Location, and the body is

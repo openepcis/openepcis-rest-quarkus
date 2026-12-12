@@ -67,14 +67,16 @@ public class EventsResource implements IsTopLevelResource, EventsApi {
     // An error declaration carries the eventID of the event it declares erroneous, so this can be
     // two records. EPCIS 2.0 12.7.4: "this may return more than one event". Both go out, oldest
     // first; before, one of them was picked at random.
-    final Uni<List<EPCISEvent>> epcisEvents = queryService.getEventsById(eventID, userDetailsExtractor.getDefaultGroup(securityIdentity));
+    final Uni<List<EPCISEvent>> epcisEvents = queryService.getEventsById(eventID, userDetailsExtractor.getDefaultGroup(securityIdentity), queryContext.getFormatPreference());
     return epcisEvents.map(events -> {
       final QueryResultsBody queryResultsBody = new QueryResultsBody(new ArrayList<>(events));
       final EpcisQueryResult epcisQueryResult = new EpcisQueryResult();
       // EPCIS 2.0 requires queryName; a lookup by event ID is a SimpleEventQuery (8.2.7.1)
       epcisQueryResult.setQueryName(EpcisQueryType.SIMPLE_EVENT_QUERY.getType());
       epcisQueryResult.setResultsBody(queryResultsBody);
-      return Response.ok(new EPCISQueryDocument(new EPCISQueryBody(epcisQueryResult), Optional.of(queryContext.getEpcisVersionMax().getVersion()))).build();
+      // the same GS1-* response headers as GET /events, GS1-EPC-Format among them (EPCIS 2.0, 12.3)
+      return restResourceUtil.applyEPCISContext(queryContext,
+          Response.ok(new EPCISQueryDocument(new EPCISQueryBody(epcisQueryResult), Optional.of(queryContext.getEpcisVersionMax().getVersion())))).build();
     }).onFailure().call(throwable -> Uni.createFrom().item(Response.status(404, throwable.getClass().getSimpleName()).entity(throwable.getMessage()).build()));
   }
 

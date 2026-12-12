@@ -40,7 +40,10 @@ public interface ParameterConstants {
   String DEFAULT_EPCIS_VERSION_PARAMETER_VALUE = EPCIS_RELEASE_2_0_1;
   String DEFAULT_EPCIS_MIN_PARAMETER_VALUE = EPCIS_RELEASE_1_2_0;
   String DEFAULT_EPCIS_MAX_PARAMETER_VALUE = EPCIS_RELEASE_2_0_1;
-  String DEFAULT_EPC_FORMAT_PARAMETER_VALUE = "Never_Translates";
+  /** GS1-EPC-Format when absent: "If absent the default value is Always_GS1_Digital_Link" (openapi). */
+  String DEFAULT_EPC_FORMAT_PARAMETER_VALUE = "Always_GS1_Digital_Link";
+  /** GS1-CBV-XML-Format when absent, and for every JSON answer: CBV values as captured. */
+  String DEFAULT_CBV_XML_FORMAT_PARAMETER_VALUE = "Never_Translates";
   String DEFAULT_CBV_VERSION_PARAMETER_VALUE = CBV_RELEASE_2_0_0;
   String DEFAULT_CBV_MIN_PARAMETER_VALUE = CBV_RELEASE_1_2_2;
   String DEFAULT_CBV_MAX_PARAMETER_VALUE = CBV_RELEASE_2_0_0;
