@@ -22,7 +22,12 @@ import io.openepcis.constants.CBVVersion;
 import io.openepcis.constants.EPCISFormat;
 import io.openepcis.constants.EPCISVersion;
 import io.openepcis.model.epcis.constants.CommonConstants;
-import io.openepcis.model.epcis.exception.CaptureLimitExceededException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import io.openepcis.converter.exception.FormatConverterException;
+import io.openepcis.model.epcis.exception.CaptureValidationException;
+import io.openepcis.model.epcis.exception.EPCISException;
+import javax.xml.stream.XMLStreamException;
+import org.xml.sax.SAXException;
 import io.openepcis.model.epcis.exception.UnsupportedMediaTypeException;
 import io.openepcis.resource.specs.CaptureApi;
 import io.quarkus.security.PermissionsAllowed;
@@ -32,7 +37,6 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpServerRequest;
 import jakarta.ws.rs.core.Response;
 import java.nio.ByteBuffer;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
@@ -73,8 +77,8 @@ public class CaptureResource implements IsTopLevelResource, CaptureApi {
     // the body may finish arriving on another one
     final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
     final Optional<String> requestURL = restResourceUtil.getRequestURL();
-    final String epcisVersion = restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion());
-    final String cbvVersion = restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_0.getVersion());
+    final String epcisVersion = restResourceUtil.responseEpcisVersion();
+    final String cbvVersion = restResourceUtil.responseCbvVersion();
     final Uni<CaptureContext> uniContext = captureEventService.get().captureDocument(body(request), ctx);
     return uniContext.onItem().transform(captureContext -> {
       final Response.ResponseBuilder builder = Response.accepted();
@@ -83,7 +87,25 @@ public class CaptureResource implements IsTopLevelResource, CaptureApi {
         builder.header(CommonConstants.LOCATION, captureURL).header(CommonConstants.GS1_EPCIS_VERSION, epcisVersion).header(CommonConstants.GS1_CBV_VERSION, cbvVersion).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
       }
       return builder.build();
-    }).onFailure(ex -> !(ex instanceof CaptureLimitExceededException)).recoverWithItem(ex -> Response.status(Response.Status.BAD_REQUEST).entity(Map.of("error", ex.getClass().getSimpleName(), "detail", ex.getMessage())).build());
+    }).onFailure(CaptureResource::isFaultOfTheDocument).transform(ex -> new CaptureValidationException(ex.getMessage(), ex, false, true));
+  }
+
+  /**
+   * A document that cannot be read (broken JSON or XML, a failed conversion) is the client's
+   * fault, a 400 ValidationException. Every other failure reaches the exception mappers as it is,
+   * so a fault of the server stays a 5xx. This used to answer every failure with 400 and a body
+   * that was no problem response.
+   */
+  static boolean isFaultOfTheDocument(final Throwable failure) {
+    for (Throwable t = failure; t != null; t = t.getCause() == t ? null : t.getCause()) {
+      if (t instanceof EPCISException || t instanceof CaptureValidationException) {
+        return false;
+      }
+      if (t instanceof JsonProcessingException || t instanceof FormatConverterException || t instanceof XMLStreamException || t instanceof SAXException) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

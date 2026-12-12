@@ -47,21 +47,25 @@ public class EventsCaptureResource implements EventsCaptureApi {
     final Optional<CaptureEventService> captureEventService = captureEventManagementService.getCaptureEventService(ctx);
     final Uni<EPCISEvent> epcisEvent = captureEventService.get().captureSingleEvent(epcisDocumentStr, ctx);
     final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
+    final String epcisVersionHeader = restResourceUtil.responseEpcisVersion();
+    final String cbvVersionHeader = restResourceUtil.responseCbvVersion();
     try {
       return epcisEvent.onItem().transform(event -> {
         try {
           final Response.ResponseBuilder builder = restResourceUtil.getRequestURL().isPresent() && event != null ? Response.created(new URI(String.format("%s/%s", restResourceUtil.getRequestURL().get(), event.getEventID()))) : Response.serverError();
           builder.header(CommonConstants.GS1_EPCIS_Capture_Limit, String.valueOf(captureEventService.get().getCaptureLimit()));
           builder.header(CommonConstants.GS1_EPCIS_Capture_File_Size_Limit, String.valueOf(captureEventService.get().getCaptureFileSizeLimit()));
-          builder.header(CommonConstants.GS1_EPCIS_VERSION, restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion())).header(CommonConstants.GS1_CBV_VERSION, restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_0.getVersion())).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
+          builder.header(CommonConstants.GS1_EPCIS_VERSION, epcisVersionHeader).header(CommonConstants.GS1_CBV_VERSION, cbvVersionHeader).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
           builder.entity(event);
           return builder.build();
-        } catch (Exception e) {
-          return Response.serverError().entity(e).build();
+        } catch (java.net.URISyntaxException e) {
+          // the exception mappers answer with a problem response; an exception as the entity
+          // went out serialised, stack trace included
+          throw new IllegalStateException("cannot build the Location of event " + event.getEventID(), e);
         }
       });
-    } catch (Exception e) {
-      return Uni.createFrom().item(Response.status(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), e.getClass().getSimpleName()).entity(e.getMessage()).build());
+    } catch (RuntimeException e) {
+      return Uni.createFrom().failure(e);
     }
   }
 

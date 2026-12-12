@@ -55,15 +55,18 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
 
     @PermissionsAllowed("query")
     public Uni<Response> queriesGet(String nextPageToken, Integer perPage) {
+        // read on the request's thread, before anything runs: an unsupported version is a 406
+        final String epcisVersionHeader = restResourceUtil.responseEpcisVersion();
+        final String cbvVersionHeader = restResourceUtil.responseCbvVersion();
         final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
         if (StringUtils.isNotEmpty(nextPageToken)) {
             return queryService.getEpcisQuery(nextPageToken, Optional.ofNullable(perPage)).map(response -> {
-                final Response.ResponseBuilder builder = Response.ok(response.getNamedQueryMetaDataList()).header(CommonConstants.GS1_EPCIS_VERSION, restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion())).header(CommonConstants.GS1_CBV_VERSION, restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_1.getVersion())).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
+                final Response.ResponseBuilder builder = Response.ok(response.getNamedQueryMetaDataList()).header(CommonConstants.GS1_EPCIS_VERSION, epcisVersionHeader).header(CommonConstants.GS1_CBV_VERSION, cbvVersionHeader).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
                 return restResourceUtil.linkNextPage(response, builder).build();
             });
         } else {
             return queryService.getEpcisQuery(perPage).map(response -> {
-                final Response.ResponseBuilder builder = Response.ok(response.getNamedQueryMetaDataList()).header(CommonConstants.GS1_EPCIS_VERSION, restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion())).header(CommonConstants.GS1_CBV_VERSION, restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_1.getVersion())).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
+                final Response.ResponseBuilder builder = Response.ok(response.getNamedQueryMetaDataList()).header(CommonConstants.GS1_EPCIS_VERSION, epcisVersionHeader).header(CommonConstants.GS1_CBV_VERSION, cbvVersionHeader).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
                 return restResourceUtil.linkNextPage(response, builder).build();
             });
         }
@@ -71,6 +74,10 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
 
     @PermissionsAllowed("query")
     public Uni<Response> queriesQueryNamePost(String epcisVersion, String cbvVersion, String epcisQuery, HttpServerRequest request) {
+        // checked before the query is saved, so that a 406 leaves nothing behind
+        restResourceUtil.verifyVersionHeaders();
+        final String epcisVersionHeader = restResourceUtil.responseEpcisVersion();
+        final String cbvVersionHeader = restResourceUtil.responseCbvVersion();
         final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
         restResourceUtil.validateFormatOfGS1Headers(epcisVersion, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(cbvVersion), Optional.empty(), restResourceUtil.getCBVFormatValue(Optional.empty()));
         restResourceUtil.verifyGS1Headers(epcisVersion, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(cbvVersion));
@@ -81,7 +88,7 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
             // handled without telling it a resource now exists.
             final Response.ResponseBuilder builder = Response.status(Response.Status.CREATED);
             final String locationUrl = String.format("%s/%s", url.get(), queryName);
-            builder.header(LOCATION, locationUrl).header(CommonConstants.GS1_EPCIS_VERSION, restResourceUtil.epcisVersion().map(EPCISVersion::getVersion).orElse(EPCISVersion.VERSION_2_0_1.getVersion())).header(CommonConstants.GS1_CBV_VERSION, restResourceUtil.cbvVersion().map(CBVVersion::getVersion).orElse(CBVVersion.VERSION_2_0_1.getVersion())).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
+            builder.header(LOCATION, locationUrl).header(CommonConstants.GS1_EPCIS_VERSION, epcisVersionHeader).header(CommonConstants.GS1_CBV_VERSION, cbvVersionHeader).header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
             return builder.build();
         });
     }
@@ -190,12 +197,12 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
 
     @PermissionsAllowed("query")
     public Uni<Response> queriesQueryNameSubscriptionOptions() {
-        return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @PermissionsAllowed("query")
     public Uni<Response> queriesSubscriptionIDOptions() {
-        return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @Override

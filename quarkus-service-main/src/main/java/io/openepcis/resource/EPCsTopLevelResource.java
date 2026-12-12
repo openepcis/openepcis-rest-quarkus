@@ -15,6 +15,8 @@
  */
 package io.openepcis.resource;
 
+import static io.openepcis.model.epcis.constants.CommonConstants.COLLECTION;
+
 import io.openepcis.model.dto.EPCPageResult;
 import io.openepcis.model.dto.TopLevelResource;
 import io.openepcis.model.epcis.EPCISQueryBody;
@@ -54,14 +56,14 @@ public class EPCsTopLevelResource implements IsTopLevelResource, EPCsTopLevelApi
     final String supportGS1Extensions = restResourceUtil.getSupportedGS1Extensions();
     if (StringUtils.isNotBlank(nextPageToken)) {
       return queryService.getEPCNextPage(nextPageToken, perPage, ctx).map(response -> {
-        final TopLevelResource topLevelResource = new TopLevelResource("epcs", response.getMember(), List.of(CommonConstants.EPCIS_DEFAULT_NAMESPACE));
+        final TopLevelResource topLevelResource = new TopLevelResource(COLLECTION, response.getMember(), List.of(CommonConstants.EPCIS_DEFAULT_NAMESPACE));
         final Response.ResponseBuilder builder = Response.ok(topLevelResource);
         builder.header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
         return restResourceUtil.linkNextPage(response, ctx, builder).build();
       });
     } else {
       return queryService.getEPC(Optional.of(perPage), ctx).map(response -> {
-        final TopLevelResource topLevelResource = new TopLevelResource("epcs", response.getMember(), List.of(CommonConstants.EPCIS_DEFAULT_NAMESPACE));
+        final TopLevelResource topLevelResource = new TopLevelResource(COLLECTION, response.getMember(), List.of(CommonConstants.EPCIS_DEFAULT_NAMESPACE));
         final Response.ResponseBuilder builder = Response.ok(topLevelResource);
         builder.header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
         return restResourceUtil.linkNextPage(response, ctx, builder).build();
@@ -104,17 +106,17 @@ public class EPCsTopLevelResource implements IsTopLevelResource, EPCsTopLevelApi
 
   @PermissionsAllowed("query")
   public Uni<Response> getEpcsOptions() {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   public Uni<Response> epcOptions(String epc) {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   public Uni<Response> epcEventsOptions(String epc) {
-    return Uni.createFrom().item(Response.status(Response.Status.NOT_IMPLEMENTED).build());
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @Override

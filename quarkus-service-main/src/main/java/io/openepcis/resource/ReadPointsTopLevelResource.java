@@ -94,19 +94,19 @@ public class ReadPointsTopLevelResource implements IsTopLevelResource, ReadPoint
   @PermissionsAllowed("query")
   @Override
   public Uni<Response> getReadPointOptions() {
-    return null;
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   @Override
   public Uni<Response> readPointOptions(String readPoint) {
-    return null;
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @PermissionsAllowed("query")
   @Override
   public Uni<Response> readPointEventsOptions(String readPoint) {
-    return null;
+    return Uni.createFrom().item(Response.noContent().build());
   }
 
   @Override

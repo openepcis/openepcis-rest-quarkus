@@ -299,7 +299,7 @@ public interface QueryApi {
   public Uni<Response> queriesQueryNamePost(
       @RestHeader(value = "GS1-EPCIS-Version") @DefaultValue(DEFAULT_EPCIS_VERSION_PARAMETER_VALUE)
           String epcisVersion,
-      @RestHeader(value = "GS1-CBV-Version") @DefaultValue(DEFAULT_EPCIS_VERSION_PARAMETER_VALUE)
+      @RestHeader(value = "GS1-CBV-Version") @DefaultValue(DEFAULT_CBV_VERSION_PARAMETER_VALUE)
           String cbvVersion,
       @Valid String epcisQuery,
       @Context HttpServerRequest request);

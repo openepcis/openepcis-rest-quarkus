@@ -15,6 +15,7 @@
  */
 package io.openepcis.capture.kafka;
 
+import io.openepcis.model.epcis.constants.CommonConstants;
 import io.openepcis.capture.context.message.EventSavedMessage;
 import io.openepcis.capture.service.EPCISEventPersistenceService;
 import io.openepcis.model.dto.CaptureJobStatusMessage;
@@ -66,7 +67,7 @@ public record CaptureJobStatusMessageAggregation(
           if (statusMessage.getErrors() != null) {
             job.getErrors().addAll(statusMessage.getErrors());
           }
-          if (Constants.CAPTURE_ERROR_BEHAVIOUR_ROLLBACK.equalsIgnoreCase(
+          if (CommonConstants.ROLLBACK.equalsIgnoreCase(
               job.getCaptureErrorBehaviour())) {
             job.setFinishedAt(OffsetDateTime.now());
             job.setSuccess(job.getErrors().isEmpty());
@@ -98,7 +99,7 @@ public record CaptureJobStatusMessageAggregation(
       job.setDocuments(null);
       return Uni.createFrom().item(job);
     }
-    if (Constants.CAPTURE_ERROR_BEHAVIOUR_PROCEED.equalsIgnoreCase(job.getCaptureErrorBehaviour())) {
+    if (CommonConstants.PROCEED.equalsIgnoreCase(job.getCaptureErrorBehaviour())) {
       // Proceed: each event was written visible and announced by its own event-saved when it was
       // persisted. Completing it again sent every event-saved twice.
       job.setDocuments(null);

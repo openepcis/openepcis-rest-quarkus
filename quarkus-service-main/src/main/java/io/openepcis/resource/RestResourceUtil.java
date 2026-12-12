@@ -30,6 +30,7 @@ import io.openepcis.model.epcis.EPCISEvent;
 import io.openepcis.model.epcis.EPCISQueryBody;
 import io.openepcis.model.epcis.EPCISQueryDocument;
 import io.openepcis.model.epcis.constants.CommonConstants;
+import io.openepcis.model.epcis.constants.QueryParameterConstants;
 import io.openepcis.model.epcis.exception.NotAcceptedException;
 import io.openepcis.model.epcis.exception.QueryParameterException;
 import io.openepcis.model.epcis.format.CBVFormat;
@@ -43,14 +44,15 @@ import io.openepcis.query.data.ValueType;
 import io.openepcis.service.api.UserDetailsExtractor;
 import io.openepcis.service.context.DefaultEPCISContext;
 import io.openepcis.service.context.EPCISContext;
-import io.openepcis.service.util.CaptureErrorBehavior;
 import io.openepcis.service.util.Constants;
 import io.openepcis.service.util.QueryDocumentUtil;
+import io.quarkus.runtime.StartupEvent;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.vertx.core.MultiMap;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpServerRequest;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -64,13 +66,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import static io.openepcis.repository.Constants.*;
-import static io.openepcis.service.util.Constants.COLLECTION;
+import static io.openepcis.model.epcis.constants.CommonConstants.COLLECTION;
 
 @ApplicationScoped
 public class RestResourceUtil {
   public static final Set<String> EPC_FORMATS = Set.of(EPCFormat.values()).stream().map(EPCFormat::name).collect(Collectors.toSet());
   public static final Set<String> CBV_FORMATS = Set.of(CBVFormat.values()).stream().map(CBVFormat::name).collect(Collectors.toSet());
-  public static final Set<String> CAPTURE_ERROR_BEHAVIOUR = Set.of(CaptureErrorBehavior.values()).stream().map(CaptureErrorBehavior::name).collect(Collectors.toSet());
   public static final String FORMAT_NEXT_PAGE_TOKEN = "?nextPageToken=%s";
   private final ApplicationConfigService appConfigService;
   private final CaptureEventManagementService captureEventManagementService;
@@ -100,12 +101,12 @@ public class RestResourceUtil {
 
   public Map<String, String> getDiscoverOptionHeaders(final Optional<CaptureEventService> captureEventService) {
     final Map<String, String> headers = new HashMap<>();
-    headers.put(CommonConstants.GS1_EPCIS_VERSION, captureEventManagementService.getEPCISVersion().getVersion());
-    headers.put(CommonConstants.GS1_EPCIS_MIN, captureEventManagementService.getEPCISVersionMin().getVersion());
-    headers.put(CommonConstants.GS1_EPCIS_MAX, captureEventManagementService.getEPCISVersionMax().getVersion());
-    headers.put(CommonConstants.GS1_CBV_VERSION, appConfigService.gs1().cbv().version());
-    headers.put(CommonConstants.GS1_CBV_MIN, appConfigService.gs1().cbv().min());
-    headers.put(CommonConstants.GS1_CBV_MAX, appConfigService.gs1().cbv().max());
+    headers.put(CommonConstants.GS1_EPCIS_VERSION, epcisVersionDefault());
+    headers.put(CommonConstants.GS1_EPCIS_MIN, epcisVersionMin());
+    headers.put(CommonConstants.GS1_EPCIS_MAX, epcisVersionMax());
+    headers.put(CommonConstants.GS1_CBV_VERSION, cbvVersionDefault());
+    headers.put(CommonConstants.GS1_CBV_MIN, cbvVersionMin());
+    headers.put(CommonConstants.GS1_CBV_MAX, cbvVersionMax());
     headers.put(CommonConstants.GS1_EPC_FORMAT, String.join(",", EPC_FORMATS));
     if ((getContentType().isPresent() && (getContentType().get().toLowerCase().contains("/xml") || getContentType().get().toLowerCase().contains("+xml"))) || (getAcceptHeader().isPresent()) && (getAcceptHeader().get().toLowerCase().contains("/xml") || getAcceptHeader().get().toLowerCase().contains("+xml"))) {
       headers.put("GS1-CBV-XML-Format", String.join(",", CBV_FORMATS));
@@ -114,7 +115,8 @@ public class RestResourceUtil {
       final CaptureEventService eventService = captureEventService.get();
       headers.put(CommonConstants.GS1_EPCIS_Capture_Limit, eventService.getCaptureLimit().toString());
       headers.put(CommonConstants.GS1_EPCIS_Capture_File_Size_Limit, BigDecimal.valueOf(eventService.getCaptureFileSizeLimit()).setScale(0, RoundingMode.DOWN).toPlainString());
-      headers.put(CommonConstants.GS1_Capture_Error_Behaviour, String.join(",", CAPTURE_ERROR_BEHAVIOUR));
+      // both rollback and proceed are supported, which the EPCIS OpenAPI announces as "all"
+      headers.put(CommonConstants.GS1_Capture_Error_Behaviour, CommonConstants.CAPTURE_ERROR_BEHAVIOUR_ALL);
     }
     headers.put(HeaderConstants.GS1_EXTENSIONS, getSupportedGS1Extensions());
     headers.put(CommonConstants.GS1_Vendor_VERSION, appConfigService.gs1().vendor().version());
@@ -155,16 +157,81 @@ public class RestResourceUtil {
     return securityIdentity.getRoles();
   }
 
+  // The versions this server advertises and answers with. OPTIONS and every other response read
+  // them here, and requests are checked against them here, so the two cannot drift apart.
+
+  /** The EPCIS version answered when the client names none: the highest one supported, 2.0.1. */
+  public String epcisVersionDefault() {
+    return captureEventManagementService.getEPCISVersionMax().getVersion();
+  }
+
+  public String epcisVersionMin() {
+    return captureEventManagementService.getEPCISVersionMin().getVersion();
+  }
+
+  public String epcisVersionMax() {
+    return captureEventManagementService.getEPCISVersionMax().getVersion();
+  }
+
+  /** CBV 2.0.0, the latest CBV release, which EPCIS 2.0.1 goes with. */
+  public String cbvVersionDefault() {
+    return appConfigService.gs1().cbv().version();
+  }
+
+  public String cbvVersionMin() {
+    return appConfigService.gs1().cbv().min();
+  }
+
+  public String cbvVersionMax() {
+    return appConfigService.gs1().cbv().max();
+  }
+
+  /** A server configured with a CBV version GS1 never published does not start. */
+  void checkConfiguredVersions(@Observes StartupEvent event) {
+    Gs1Versions.requireConfigured("gs1.cbv", ParameterConstants.PUBLISHED_CBV_RELEASES, cbvVersionDefault(), cbvVersionMin(), cbvVersionMax());
+    Gs1Versions.requireConfigured("EPCIS", ParameterConstants.PUBLISHED_EPCIS_RELEASES, epcisVersionDefault(), epcisVersionMin(), epcisVersionMax());
+  }
+
+  /**
+   * Refuses with 406 any GS1-EPCIS-* or GS1-CBV-* request header this server cannot serve. Called
+   * before a request does anything, so that a refused request has changed nothing.
+   */
+  public void verifyVersionHeaders() {
+    requestedEpcisVersion();
+    requestedCbvVersion();
+    Gs1Versions.requireRange(HeaderConstants.GS1_EPCIS_MIN, request.getHeader(HeaderConstants.GS1_EPCIS_MIN), HeaderConstants.GS1_EPCIS_MAX, request.getHeader(HeaderConstants.GS1_EPCIS_MAX), ParameterConstants.PUBLISHED_EPCIS_RELEASES, epcisVersionMin(), epcisVersionMax());
+    Gs1Versions.requireRange(HeaderConstants.GS1_CBV_MIN, request.getHeader(HeaderConstants.GS1_CBV_MIN), HeaderConstants.GS1_CBV_MAX, request.getHeader(HeaderConstants.GS1_CBV_MAX), ParameterConstants.PUBLISHED_CBV_RELEASES, cbvVersionMin(), cbvVersionMax());
+  }
+
+  private Optional<String> requestedEpcisVersion() {
+    return Gs1Versions.requireVersion(HeaderConstants.GS1_EPCIS_VERSION, request.getHeader(HeaderConstants.GS1_EPCIS_VERSION), ParameterConstants.PUBLISHED_EPCIS_RELEASES, epcisVersionMin(), epcisVersionMax());
+  }
+
+  private Optional<String> requestedCbvVersion() {
+    return Gs1Versions.requireVersion(HeaderConstants.GS1_CBV_VERSION, request.getHeader(HeaderConstants.GS1_CBV_VERSION), ParameterConstants.PUBLISHED_CBV_RELEASES, cbvVersionMin(), cbvVersionMax());
+  }
+
+  /** The requested CBV version, else the default; 406 for one this server does not support. */
+  public String responseCbvVersion() {
+    return requestedCbvVersion().orElse(cbvVersionDefault());
+  }
+
+  /** The requested EPCIS version, else the default; 406 for one this server does not support. */
+  public String responseEpcisVersion() {
+    return requestedEpcisVersion().orElse(epcisVersionDefault());
+  }
+
   public EPCISContext epcisContext() {
+    verifyVersionHeaders();
     MultiMap requestHeaders = request.headers();
-    Optional<String> epcisVersion = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_EPCIS_VERSION)) ? Optional.of("2.0.1") : Optional.of(requestHeaders.get(HeaderConstants.GS1_EPCIS_VERSION));
-    Optional<String> epcisVersionMin = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_EPCIS_MIN)) ? Optional.of("1.2.0") : Optional.of(requestHeaders.get(HeaderConstants.GS1_EPCIS_MIN));
-    Optional<String> epcisVersionMax = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_EPCIS_MAX)) ? Optional.of("2.0.1") : Optional.of(requestHeaders.get(HeaderConstants.GS1_EPCIS_MAX));
-    Optional<String> cbvVersion = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_VERSION)) ? Optional.of("2.0.0") : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_VERSION));
-    Optional<String> cbvVersionMin = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_MIN)) ? Optional.of("1.2.2") : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_MIN));
-    Optional<String> cbvVersionMax = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_MAX)) ? Optional.of("2.0.1") : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_MAX));
-    Optional<String> epcFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_EPC_FORMAT)) ? Optional.of("Never_Translates") : Optional.of(requestHeaders.get(HeaderConstants.GS1_EPC_FORMAT));
-    Optional<String> cbvFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT)) ? Optional.of("Never_Translates") : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT));
+    Optional<String> epcisVersion = Optional.of(responseEpcisVersion());
+    Optional<String> epcisVersionMin = Optional.ofNullable(requestHeaders.get(HeaderConstants.GS1_EPCIS_MIN)).or(() -> Optional.of(epcisVersionMin()));
+    Optional<String> epcisVersionMax = Optional.ofNullable(requestHeaders.get(HeaderConstants.GS1_EPCIS_MAX)).or(() -> Optional.of(epcisVersionMax()));
+    Optional<String> cbvVersion = Optional.of(responseCbvVersion());
+    Optional<String> cbvVersionMin = Optional.ofNullable(requestHeaders.get(HeaderConstants.GS1_CBV_MIN)).or(() -> Optional.of(cbvVersionMin()));
+    Optional<String> cbvVersionMax = Optional.ofNullable(requestHeaders.get(HeaderConstants.GS1_CBV_MAX)).or(() -> Optional.of(cbvVersionMax()));
+    Optional<String> epcFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_EPC_FORMAT)) ? Optional.of(ParameterConstants.DEFAULT_EPC_FORMAT_PARAMETER_VALUE) : Optional.of(requestHeaders.get(HeaderConstants.GS1_EPC_FORMAT));
+    Optional<String> cbvFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT)) ? Optional.of(ParameterConstants.DEFAULT_EPC_FORMAT_PARAMETER_VALUE) : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT));
     final EPCISFormat epcisFormat = EPCISFormat.fromString(getAcceptHeader().orElse(getContentType().orElse(""))).orElse(EPCISFormat.JSON_LD);
     final EPCISContext epcisContext = new DefaultEPCISContext(epcisFormat.getMediaType(), epcisVersion, epcisVersionMin, epcisVersionMax, cbvVersion, cbvVersionMin, cbvVersionMax, epcFormat, cbvFormat);
     return epcisContext;
@@ -201,8 +268,7 @@ public class RestResourceUtil {
           // the opposite case: dropping it answers the query as though no filter
           // had been asked for, and the caller cannot tell a full result from a
           // filtered one. Measured on a running repository: EQ_voelligerUnsinn=42
-          // and a GE_errorDeclarationTime missing its underscore both returned
-          // exactly the unfiltered set.
+          // returned exactly the unfiltered set.
           if (looksLikeAFilter(e.getKey())) {
             throw new QueryParameterException(String.format(
                 "'%s' is not an EPCIS query parameter. It was refused rather than ignored:"
@@ -217,6 +283,9 @@ public class RestResourceUtil {
         epcisContext.getGs1Extensions().set(Optional.of(gs1Extensions));
       }
       return new DefaultQueryContext(epcisContext, params);
+    } catch (NotAcceptedException e) {
+      // an unsupported GS1-* version is a 406 (EPCIS 2.0, 12.3), not a malformed query parameter
+      throw e;
     } catch (RuntimeException e) {
       throw new QueryParameterException(e.getMessage(), e);
     }
@@ -323,18 +392,25 @@ public class RestResourceUtil {
 
   public Response.ResponseBuilder linkNextPage(final PaginationSupport paginationSupport, final Response.ResponseBuilder builder) {
     if (StringUtils.isNotEmpty(paginationSupport.getRel()) && paginationSupport.getRel().equals(NEXT)) {
-      builder.header(LINK, createLinkHeader(getNextPageLinkHeader().concat(String.format(FORMAT_NEXT_PAGE_TOKEN, paginationSupport.getNextPageToken())), NEXT));
+      // The next page keeps the client's perPage, as the Link example of the EPCIS OpenAPI does:
+      // the token alone fell back to the default page size from the second page on.
+      final String perPage = request.getParam(QueryParameterConstants.PER_PAGE);
+      final String nextPage = String.format(FORMAT_NEXT_PAGE_TOKEN, paginationSupport.getNextPageToken())
+          + (StringUtils.isNumeric(perPage) ? "&" + QueryParameterConstants.PER_PAGE + "=" + perPage : "");
+      builder.header(LINK, createLinkHeader(getNextPageLinkHeader().concat(nextPage), NEXT));
       builder.header(GS1_NEXT_PAGE_TOKEN_EXPIRES, paginationSupport.getTokenExpiryTime().toString());
     }
     return builder;
   }
 
+  /** The requested EPCIS version; empty if none, 406 for one this server does not support. */
   public Optional<EPCISVersion> epcisVersion() {
-    return EPCISVersion.fromString(request.getHeader(HeaderConstants.GS1_EPCIS_VERSION));
+    return requestedEpcisVersion().flatMap(EPCISVersion::fromString);
   }
 
+  /** The requested CBV version; empty if none, 406 for one this server does not support. */
   public Optional<CBVVersion> cbvVersion() {
-    return CBVVersion.fromString(request.getHeader(HeaderConstants.GS1_CBV_VERSION));
+    return requestedCbvVersion().flatMap(CBVVersion::fromString);
   }
 
   public String getSupportedGS1Extensions() {
@@ -375,7 +451,7 @@ public class RestResourceUtil {
     } else if (valueList.size() == 1 && valueList.toString().contains("|")) {
       return valueList.get(0);
     }
-    ValueType valueType = QueryParamName.valueOf(paramName).getValueType();
+    ValueType valueType = QueryParamName.ofName(paramName).getValueType();
     return switch (valueType) {
       case LONG, STRING, DATE_TIME, FLOAT, BOOLEAN -> valueList.get(0);
       case STRING_LIST, PAIR -> valueList;
@@ -413,7 +489,7 @@ public class RestResourceUtil {
     final EPCISQueryDocument queryDocument = new EPCISQueryDocument(new EPCISQueryBody(response.getQueryResults()), Optional.of(ctx.getEpcisVersion().getVersion()));
     QueryDocumentUtil.updateContextOfQueryDocument(queryDocument, ctx.getGs1Extensions().get());
     final List<String> member = extractMember(response, fieldName);
-    final TopLevelResource topLevelResource = new TopLevelResource(fieldName, member, queryDocument.getContext());
+    final TopLevelResource topLevelResource = new TopLevelResource(COLLECTION, member, queryDocument.getContext());
     final Response.ResponseBuilder builder = Response.ok(topLevelResource);
     builder.header(HeaderConstants.GS1_EXTENSIONS, supportGS1Extensions);
     return linkNextPage(response, ctx, builder).build();

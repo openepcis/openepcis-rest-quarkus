@@ -94,19 +94,19 @@ public class BizLocationsTopLevelResource implements IsTopLevelResource, BizLoca
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> getBizLocationsOptions() {
-        return null;
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> bizLocationOptions(String bizLocation) {
-        return null;
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @PermissionsAllowed("query")
     @Override
     public Uni<Response> bizLocationEventsOptions(String bizLocation) {
-        return null;
+        return Uni.createFrom().item(Response.noContent().build());
     }
 
     @Override

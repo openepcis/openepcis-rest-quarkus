@@ -221,6 +221,10 @@ quarkus:
       enabled: "${JOBRUNR_DASHBOARD:false}"
 
   http:
+    limits:
+      # the HTTP layer takes what OPTIONS /capture announces (GS1-EPCIS-Capture-File-Size-Limit);
+      # its default of 10M refused capture bodies far below that with an empty 413
+      max-body-size: "${CAPTURE_FILE_SIZE_LIMIT:1073741824}"
     cors:
       enabled: true
       origins: "${QUARKUS_HTTP_CORS_ORIGINS:/.*/}"

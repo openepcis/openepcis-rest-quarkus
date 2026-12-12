@@ -29,8 +29,9 @@ import org.junit.jupiter.api.Test;
  * to do with the query. For a misspelt filter it is the worst possible answer:
  * the query runs as though no filter had been given, and the caller cannot tell
  * a full result from a filtered one. Measured on a running repository on
- * 2026-08-29: {@code EQ_voelligerUnsinn=42} and a {@code GE_errorDeclarationTime}
- * missing its underscore both returned exactly the unfiltered set.
+ * 2026-08-29: {@code EQ_voelligerUnsinn=42} returned exactly the unfiltered set.
+ * ({@code GE_errorDeclarationTime}, refused back then as a typo, is the spelling of
+ * EPCIS 2.0 and is accepted now.)
  */
 class QueryParameterShapeTest {
 
@@ -41,9 +42,7 @@ class QueryParameterShapeTest {
     @Test
     @DisplayName("a misspelt filter is refused, whatever the operator")
     void misspeltFiltersAreRefused() {
-        // One underscore short of GE_errorDeclaration_Time — the typo that
-        // silently answered with everything.
-        assertTrue(refused("GE_errorDeclarationTime"));
+        assertTrue(refused("GE_errorDeclarationTimes"));
         assertTrue(refused("EQ_voelligerUnsinn"));
         assertTrue(refused("EXISTS_errorDeclarationn"));
         assertTrue(refused("MATCH_epcs"));

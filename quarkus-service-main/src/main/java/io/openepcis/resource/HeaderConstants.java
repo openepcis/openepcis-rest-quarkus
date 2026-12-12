@@ -30,7 +30,9 @@ public interface HeaderConstants {
   String GS1_EPCIS_CAPTURE_LIMIT = CommonConstants.GS1_EPCIS_Capture_Limit;
   String GS1_CAPTURE_FILE_SIZE_LIMIT = CommonConstants.GS1_EPCIS_Capture_File_Size_Limit;
   String GS1_VENDOR_VERSION = CommonConstants.GS1_Vendor_VERSION;
-  String GS1_CBV_XML_FORMAT = "GS1-CBV-XML-Format";
+  String GS1_CBV_XML_FORMAT = CommonConstants.GS1_CBV_XML_FORMAT;
+  // what the WebSocket subscription read before GS1-CBV-XML-Format; still honoured, not documented
+  String LEGACY_GS1_CBV_FORMAT = "GS1-CBV-Format";
   String GS1_CBV_MAX = CommonConstants.GS1_CBV_MAX;
   String GS1_CBV_MIN = CommonConstants.GS1_CBV_MIN;
   String ALLOW = "Allow";
