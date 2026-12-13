@@ -48,6 +48,8 @@ import org.junit.jupiter.api.condition.EnabledIf;
 class CommunityEditionCaptureQueryTest {
 
   private static final String EPC = "urn:epc:id:sgtin:0614141.107346.2017";
+  /** EPC as a 2.0 query answers it without GS1-EPC-Format: Digital Link is the default. */
+  private static final String EPC_DIGITAL_LINK = "https://id.gs1.org/01/10614141073464/21/2017";
   private static final String OTHER_EPC = "urn:epc:id:sgtin:0614141.107346.2018";
   private static final String DOCUMENT =
       """
@@ -299,7 +301,7 @@ class CommunityEditionCaptureQueryTest {
               .statusCode(200)
               .extract()
               .asString();
-      if (body.contains(EPC)) {
+      if (body.contains(EPC_DIGITAL_LINK)) {
         return;
       }
       if (Instant.now().isAfter(deadline)) {
