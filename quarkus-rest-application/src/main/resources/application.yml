@@ -249,14 +249,101 @@ quarkus:
             - "/xsl/*"
           policy: permit
           methods: GET,HEAD
+        # OPTIONS answers Allow and the GS1 headers only, never data: a client scans the repository
+        # before it has credentials (HATEOAS from GET /). Only the documented top-level resources,
+        # the members of GET /, and what lies below them; a caller without credentials learns no
+        # registered extension (RestResourceUtil.getSupportedGS1Extensions). Every other path, such
+        # as /admin or /me, keeps requiring credentials for OPTIONS.
+        discovery:
+          paths:
+            - "/capture"
+            - "/capture/*"
+            - "/events"
+            - "/events/*"
+            - "/eventTypes"
+            - "/eventTypes/*"
+            - "/epcs"
+            - "/epcs/*"
+            - "/bizSteps"
+            - "/bizSteps/*"
+            - "/bizLocations"
+            - "/bizLocations/*"
+            - "/readPoints"
+            - "/readPoints/*"
+            - "/dispositions"
+            - "/dispositions/*"
+            - "/queries"
+            - "/queries/*"
+          policy: permit
+          methods: OPTIONS
+        # Quarkus takes the longest matching path and denies a method nothing on it names. So the
+        # method-less permissions below list the discovery paths as well as /*: on those paths they
+        # decide every method but OPTIONS, which the permission with methods takes.
         capture:
-          paths: /*
+          paths:
+            - "/*"
+            - "/capture"
+            - "/capture/*"
+            - "/events"
+            - "/events/*"
+            - "/eventTypes"
+            - "/eventTypes/*"
+            - "/epcs"
+            - "/epcs/*"
+            - "/bizSteps"
+            - "/bizSteps/*"
+            - "/bizLocations"
+            - "/bizLocations/*"
+            - "/readPoints"
+            - "/readPoints/*"
+            - "/dispositions"
+            - "/dispositions/*"
+            - "/queries"
+            - "/queries/*"
           policy: capture-policy
         query:
-          paths: /*
+          paths:
+            - "/*"
+            - "/capture"
+            - "/capture/*"
+            - "/events"
+            - "/events/*"
+            - "/eventTypes"
+            - "/eventTypes/*"
+            - "/epcs"
+            - "/epcs/*"
+            - "/bizSteps"
+            - "/bizSteps/*"
+            - "/bizLocations"
+            - "/bizLocations/*"
+            - "/readPoints"
+            - "/readPoints/*"
+            - "/dispositions"
+            - "/dispositions/*"
+            - "/queries"
+            - "/queries/*"
           policy: query-policy
         admin:
-          paths: /*
+          paths:
+            - "/*"
+            - "/capture"
+            - "/capture/*"
+            - "/events"
+            - "/events/*"
+            - "/eventTypes"
+            - "/eventTypes/*"
+            - "/epcs"
+            - "/epcs/*"
+            - "/bizSteps"
+            - "/bizSteps/*"
+            - "/bizLocations"
+            - "/bizLocations/*"
+            - "/readPoints"
+            - "/readPoints/*"
+            - "/dispositions"
+            - "/dispositions/*"
+            - "/queries"
+            - "/queries/*"
           policy: admin-policy
 
 "%dev":

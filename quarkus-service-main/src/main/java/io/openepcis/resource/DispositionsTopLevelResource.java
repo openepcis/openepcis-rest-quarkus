@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import io.openepcis.model.dto.EPCPageResult;
 import io.openepcis.model.epcis.EPCISQueryBody;
 import io.openepcis.model.epcis.EPCISQueryDocument;
@@ -90,19 +91,19 @@ public class DispositionsTopLevelResource implements IsTopLevelResource, Disposi
         }
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     @Override
     public Uni<Response> getDispositionsOptions() {
         return Uni.createFrom().item(Response.noContent().build());
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     @Override
     public Uni<Response> dispositionOptions(String disposition) {
         return Uni.createFrom().item(Response.noContent().build());
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     @Override
     public Uni<Response> dispositionEventsOptions(String disposition) {
         return Uni.createFrom().item(Response.noContent().build());

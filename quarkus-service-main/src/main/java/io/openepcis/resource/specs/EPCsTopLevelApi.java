@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource.specs;
 
+import jakarta.annotation.security.PermitAll;
 import static io.openepcis.resource.ParameterConstants.*;
 
 import io.openepcis.model.epcis.Action;
@@ -758,7 +759,7 @@ public interface EPCsTopLevelApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   Uni<Response> getEpcsOptions();
 
@@ -870,7 +871,7 @@ public interface EPCsTopLevelApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{epc}")
   Uni<Response> epcOptions(@RestPath String epc);
@@ -984,7 +985,7 @@ public interface EPCsTopLevelApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{epc}/events")
   Uni<Response> epcEventsOptions(@RestPath String epc);

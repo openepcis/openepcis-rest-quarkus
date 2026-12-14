@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import io.openepcis.model.dto.EPCPageResult;
 import io.openepcis.model.epcis.EPCISQueryBody;
 import io.openepcis.model.epcis.EPCISQueryDocument;
@@ -93,25 +94,24 @@ public class BizStepsTopLevelResource implements IsTopLevelResource, BizStepsTop
     return Uni.createFrom().item(builder.build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   @Override
   public Uni<Response> getBizStepsOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   @Override
   public Uni<Response> bizStepOptions(String bizStep) {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   @Override
   public Uni<Response> bizStepEventsOptions(String bizStep) {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
   @Override
   public Set<String> topLevelResourceNames() {
     return Set.of("bizSteps");

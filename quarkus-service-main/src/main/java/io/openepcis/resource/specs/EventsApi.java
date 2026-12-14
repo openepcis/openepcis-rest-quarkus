@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource.specs;
 
+import jakarta.annotation.security.PermitAll;
 import static io.openepcis.resource.ParameterConstants.*;
 
 import io.openepcis.model.epcis.Action;
@@ -638,7 +639,7 @@ public interface EventsApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("events")
   Uni<Response> getEventsOptions();
@@ -749,7 +750,7 @@ public interface EventsApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("events/{eventID}")
   public Uni<Response> eventsEventIdOptions();
@@ -850,7 +851,7 @@ public interface EventsApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("eventTypes")
   public Uni<Response> eventTypesOptions();
@@ -958,7 +959,7 @@ public interface EventsApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("eventTypes/{eventType}")
   public Uni<Response> eventsEventTypeOptions();
@@ -1065,7 +1066,7 @@ public interface EventsApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("eventTypes/{eventType}/events")
   Uni<Response> eventsOptions();

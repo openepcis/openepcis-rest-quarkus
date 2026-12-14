@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import io.openepcis.config.ApplicationConfigService;
 import io.openepcis.constants.CBVVersion;
 import io.openepcis.constants.EPCISVersion;
@@ -119,7 +120,7 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
         });
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     public Response queriesOptions() {
         return Response.ok(Map.of("description", "Server can comply with the GS1-EPCIS-related requirements " + "from the client.")).build();
     }
@@ -129,12 +130,12 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
         return queryService.deleteQuery(queryName).chain(r -> Uni.createFrom().item(Response.noContent().build()));
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     public Response queriesQueryNameEventsOptions() {
         return Response.ok(Map.of("description", "Server can comply with the GS1-EPCIS-related requirements " + "from the client.")).build();
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     public Response queriesQueryNameOptions(String queryName, String gs1Extensions) {
         return Response.ok(Map.of("description", "Server can comply with the GS1-EPCIS-related requirements " + "from the client.")).build();
     }
@@ -195,12 +196,12 @@ public class QueriesResource implements IsTopLevelResource, QueryApi {
                 .chain(r -> Uni.createFrom().item(Response.noContent().build()));
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     public Uni<Response> queriesQueryNameSubscriptionOptions() {
         return Uni.createFrom().item(Response.noContent().build());
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     public Uni<Response> queriesSubscriptionIDOptions() {
         return Uni.createFrom().item(Response.noContent().build());
     }

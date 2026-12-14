@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import io.openepcis.model.dto.EPCPageResult;
 import io.openepcis.model.epcis.EPCISQueryBody;
 import io.openepcis.model.epcis.EPCISQueryDocument;
@@ -91,19 +92,19 @@ public class BizLocationsTopLevelResource implements IsTopLevelResource, BizLoca
         return Uni.createFrom().item(builder.build());
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     @Override
     public Uni<Response> getBizLocationsOptions() {
         return Uni.createFrom().item(Response.noContent().build());
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     @Override
     public Uni<Response> bizLocationOptions(String bizLocation) {
         return Uni.createFrom().item(Response.noContent().build());
     }
 
-    @PermissionsAllowed("query")
+    @PermitAll
     @Override
     public Uni<Response> bizLocationEventsOptions(String bizLocation) {
         return Uni.createFrom().item(Response.noContent().build());
