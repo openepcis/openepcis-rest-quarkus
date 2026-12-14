@@ -15,13 +15,9 @@
  */
 package io.openepcis.exception;
 
-import io.openepcis.model.rest.ProblemResponseBody;
-import io.openepcis.model.rest.exception.EpcisProblemTypes;
-import io.openepcis.model.rest.exception.ProblemResponses;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
-import io.quarkus.vertx.http.runtime.security.ChallengeData;
 import io.quarkus.vertx.http.runtime.security.HttpAuthenticator;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
@@ -37,6 +33,8 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
  * permission (403) with status and challenge only, no body, so the client of an EPCIS repository
  * could not tell SecurityException from any other refusal. The challenge of the authentication
  * mechanism is kept: its WWW-Authenticate header, and for a browser its redirect to the login page.
+ * A credential the HTTP layer already refused never gets here: {@link AuthenticationFailedHandler}
+ * answers it with the same problem.
  */
 public class AccessDeniedMapper {
 
@@ -47,34 +45,13 @@ public class AccessDeniedMapper {
     final RoutingContext context = currentRequest.getCurrent();
     final HttpAuthenticator authenticator = context == null ? null : context.get(HttpAuthenticator.class.getName());
     if (authenticator == null) {
-      return Uni.createFrom().item(problem(Response.Status.UNAUTHORIZED, null, headers));
+      return Uni.createFrom().item(SecurityProblems.problem(Response.Status.UNAUTHORIZED, null, headers));
     }
-    return authenticator.getChallenge(context).map(challenge -> problem(Response.Status.UNAUTHORIZED, challenge, headers));
+    return authenticator.getChallenge(context).map(challenge -> SecurityProblems.problem(Response.Status.UNAUTHORIZED, challenge, headers));
   }
 
   @ServerExceptionMapper
   public Response forbidden(final ForbiddenException exception, final HttpHeaders headers) {
-    return problem(Response.Status.FORBIDDEN, null, headers);
-  }
-
-  private static Response problem(final Response.Status status, final ChallengeData challenge, final HttpHeaders headers) {
-    if (challenge != null && challenge.status != status.getStatusCode()) {
-      // a browser sent to the login page: the mechanism's redirect, as before
-      final Response.ResponseBuilder redirect = Response.status(challenge.status);
-      challenge.getHeaders().forEach((name, value) -> redirect.header(name.toString(), value));
-      return redirect.build();
-    }
-    final ProblemResponseBody body = new ProblemResponseBody();
-    body.setType(EpcisProblemTypes.SECURITY_EXCEPTION);
-    body.setTitle(status.getReasonPhrase());
-    body.setStatus(status.getStatusCode());
-    body.setDetail(status == Response.Status.UNAUTHORIZED
-        ? "Authentication is required: send a bearer token, an API key or basic credentials."
-        : "The account is authenticated but not permitted to do this.");
-    final Response.ResponseBuilder response = Response.fromResponse(ProblemResponses.of(status, body, headers).toResponse());
-    if (challenge != null) {
-      challenge.getHeaders().forEach((name, value) -> response.header(name.toString(), value));
-    }
-    return response.build();
+    return SecurityProblems.problem(Response.Status.FORBIDDEN, null, headers);
   }
 }
