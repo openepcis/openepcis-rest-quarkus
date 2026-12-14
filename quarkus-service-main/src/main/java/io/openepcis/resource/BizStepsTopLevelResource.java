@@ -111,7 +111,6 @@ public class BizStepsTopLevelResource implements IsTopLevelResource, BizStepsTop
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
   @Override
   public Set<String> topLevelResourceNames() {
     return Set.of("bizSteps");
