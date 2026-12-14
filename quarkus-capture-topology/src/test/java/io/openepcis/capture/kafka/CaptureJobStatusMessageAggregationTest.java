@@ -196,4 +196,27 @@ class CaptureJobStatusMessageAggregationTest {
     verify(persistence, never()).completeByDocuments(anyString(), anyList(), any());
     verify(persistence, never()).produceMessageToEventSavedTopic(any());
   }
+
+  // An INVALID status means an event was not stored. Persistence used to emit it without an error
+  // when it failed outside its own bookkeeping; the job then reported success, and only the count
+  // check failed later, with a misleading "Event Saved Production Failed".
+  @Test
+  void rollbackInvalidWithoutErrorsFailsTheJob() {
+    final CaptureJobAggregate job =
+        apply(new CaptureJobAggregate(), of(CaptureStatusMessage.invalid(1, List.of(), Map.of())));
+    assertNotNull(job.getFinishedAt());
+    assertFalse(job.isSuccess());
+  }
+
+  @Test
+  void proceedInvalidWithoutErrorsFailsTheJobWhenAllAreProcessed() {
+    captureJob.setCaptureErrorBehaviour("proceed");
+    CaptureJobAggregate job = apply(new CaptureJobAggregate(), counted(1));
+    job = apply(job, of(CaptureStatusMessage.invalid(1, List.of(), Map.of())));
+    job = apply(job, processed(null));
+    assertNotNull(job.getFinishedAt());
+    assertFalse(job.isSuccess());
+    verify(persistence, never()).completeByDocuments(anyString(), anyList(), any());
+    verifySearchFallback(0);
+  }
 }

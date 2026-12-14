@@ -200,7 +200,7 @@ public class CaptureContextTopology {
         if (captureJobStatusMessage.getCapturedEventCount() > captureJobStatusMessage.getProcessedEventCount()) {
           captureJobStatusMessage.setCapturedEventCount(captureJobStatusMessage.getProcessedEventCount());
           captureJobStatusMessage.setFinishedAt(OffsetDateTime.now());
-          captureJobStatusMessage.setSuccess(captureJobStatusMessage.getErrors().isEmpty());
+          captureJobStatusMessage.setSuccess(CaptureJobStatusMessageAggregation.succeeded(captureJobStatusMessage));
           captureJobStatusMessage.setRunning(false);
         }
         // Save the capture job status and information and if any exception occurs then
