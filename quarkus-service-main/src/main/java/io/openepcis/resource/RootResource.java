@@ -19,7 +19,6 @@ import static io.openepcis.model.epcis.constants.CommonConstants.COLLECTION;
 
 import io.openepcis.model.dto.TopLevelResource;
 import io.openepcis.model.epcis.constants.CommonConstants;
-import io.quarkus.security.PermissionsAllowed;
 import jakarta.annotation.security.PermitAll;
 import jakarta.enterprise.inject.Instance;
 import jakarta.ws.rs.GET;
@@ -72,7 +71,9 @@ public class RootResource {
   }
 
   @OPTIONS
-  @PermissionsAllowed("query")
+  // discovery before sign-in: Allow and the GS1 headers only, the same for every caller, and the
+  // registered extensions only once authenticated (RestResourceUtil.getSupportedGS1Extensions)
+  @PermitAll
   @Operation(summary = "Query server settings, EPCIS version(s) and related vocabularies/standards.")
   @APIResponse(responseCode = "204", description = "The GS1 discovery headers and Allow.")
   public Response discovery() {

@@ -108,9 +108,9 @@ public class RestResourceUtil {
     headers.put(CommonConstants.GS1_CBV_MIN, cbvVersionMin());
     headers.put(CommonConstants.GS1_CBV_MAX, cbvVersionMax());
     headers.put(CommonConstants.GS1_EPC_FORMAT, String.join(",", EPC_FORMATS));
-    if ((getContentType().isPresent() && (getContentType().get().toLowerCase().contains("/xml") || getContentType().get().toLowerCase().contains("+xml"))) || (getAcceptHeader().isPresent()) && (getAcceptHeader().get().toLowerCase().contains("/xml") || getAcceptHeader().get().toLowerCase().contains("+xml"))) {
-      headers.put("GS1-CBV-XML-Format", String.join(",", CBV_FORMATS));
-    }
+    // announced whatever the client sends: EPCIS 2.0 12.3 has OPTIONS name every supported header,
+    // and a client learns from it that XML answers can carry CBV values as URN or Web URI
+    headers.put(CommonConstants.GS1_CBV_XML_FORMAT, String.join(",", CBV_FORMATS));
     if (captureEventService.isPresent()) {
       final CaptureEventService eventService = captureEventService.get();
       headers.put(CommonConstants.GS1_EPCIS_Capture_Limit, eventService.getCaptureLimit().toString());
@@ -231,8 +231,9 @@ public class RestResourceUtil {
     Optional<String> cbvVersionMin = Optional.ofNullable(requestHeaders.get(HeaderConstants.GS1_CBV_MIN)).or(() -> Optional.of(cbvVersionMin()));
     Optional<String> cbvVersionMax = Optional.ofNullable(requestHeaders.get(HeaderConstants.GS1_CBV_MAX)).or(() -> Optional.of(cbvVersionMax()));
     Optional<String> epcFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_EPC_FORMAT)) ? Optional.of(ParameterConstants.DEFAULT_EPC_FORMAT_PARAMETER_VALUE) : Optional.of(requestHeaders.get(HeaderConstants.GS1_EPC_FORMAT));
-    Optional<String> cbvFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT)) ? Optional.of(ParameterConstants.DEFAULT_EPC_FORMAT_PARAMETER_VALUE) : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT));
     final EPCISFormat epcisFormat = EPCISFormat.fromString(getAcceptHeader().orElse(getContentType().orElse(""))).orElse(EPCISFormat.JSON_LD);
+    // GS1-CBV-XML-Format applies to XML only: "This option is not available for JSON/JSON-LD" (openapi)
+    Optional<String> cbvFormat = Objects.isNull(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT)) || !EPCISFormat.XML.equals(epcisFormat) ? Optional.of(ParameterConstants.DEFAULT_CBV_XML_FORMAT_PARAMETER_VALUE) : Optional.of(requestHeaders.get(HeaderConstants.GS1_CBV_XML_FORMAT));
     final EPCISContext epcisContext = new DefaultEPCISContext(epcisFormat.getMediaType(), epcisVersion, epcisVersionMin, epcisVersionMax, cbvVersion, cbvVersionMin, cbvVersionMax, epcFormat, cbvFormat);
     return epcisContext;
   }
@@ -258,7 +259,10 @@ public class RestResourceUtil {
       params.put(Constants.VISIBLE, true);
       uriInfo.getQueryParameters().entrySet().forEach(e -> {
         try {
-          List<String> values = e.getValue().stream().flatMap(v -> Arrays.stream(v.split(","))).toList();
+          // List values are separated by "|" (EPCIS 2.0 12.8.5, openapi pipeDelimited), split later
+          // by the query mapper. A comma is part of the value: TDS lets an EPC URN carry one raw, and
+          // splitting at it tore such a value apart.
+          List<String> values = List.copyOf(e.getValue());
           params.put(e.getKey(), getRequiredValueType(e.getKey(), values));
         } catch (IllegalArgumentException ex) {
           // Two very different things arrive here, and treating them alike was
@@ -414,6 +418,11 @@ public class RestResourceUtil {
   }
 
   public String getSupportedGS1Extensions() {
+    // an anonymous discovery learns the standard only: the registered extensions name the
+    // namespaces of the repository's users
+    if (securityIdentity == null || securityIdentity.isAnonymous()) {
+      return gs1ExtensionsHeader(java.util.List.of());
+    }
     return gs1ExtensionsHeader(
         userExtensionSchemaCache.getUserExtensionSchema().stream()
             .map(schema -> Map.entry(schema.getDefaultPrefix(), schema.getNamespace()))
@@ -444,7 +453,8 @@ public class RestResourceUtil {
   public Object getRequiredValueType(String paramName, List<String> valueList) {
     if (StringUtils.contains(paramName, "perPage") || StringUtils.contains(paramName, "nextPageToken") || StringUtils.contains(paramName, "INNER") || StringUtils.contains(paramName, "ILMD") || StringUtils.defaultString(paramName).matches("^(EXISTS|LE|EQ|LT|GT|GE)_[a-z][a-zA-Z0-9]*\\:[a-zA-Z0-9\\.\\:]+$") || StringUtils.defaultString(paramName).matches("^(EQ|EQ_INNER)_(readPoint|bizLocation)_[a-z][a-zA-Z0-9]*\\:\\w+$")) {
       return valueList;
-    } else if (StringUtils.defaultString(paramName).matches("^(EQ)_(bizTransaction|destination|source)_[a-z][a-zA-Z0-9]*$")) {
+    } else if (StringUtils.defaultString(paramName).matches("^EQ_(bizTransaction|destination|source)_.+$")) {
+      // the type is the rest of the name: owning_party, a URN, a Web URI or a user-defined URI (EPCIS 2.0, 8.2.7.1)
       return valueList;
     } else if (StringUtils.defaultString(paramName).matches("^(LE|EQ|LT|GT|GE)_(value|minValue|maxValue|meanValue|quantity)_[A-Z0-9]{2,4}$") || StringUtils.defaultString(paramName).matches("^(EXISTS|LE|EQ|LT|GT|GE)_(SENSORELEMENT|SENSORMETADATA|SENSORREPORT)_[a-z][a-zA-Z0-9]*\\:\\w+$")) {
       return valueList;
