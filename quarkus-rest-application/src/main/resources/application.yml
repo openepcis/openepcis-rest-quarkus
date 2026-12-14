@@ -250,30 +250,13 @@ quarkus:
           policy: permit
           methods: GET,HEAD
         # OPTIONS answers Allow and the GS1 headers only, never data: a client scans the repository
-        # before it has credentials. Only the documented top-level resources (the members of GET /)
-        # and what lies below them; a caller without credentials learns no registered extension
-        # (RestResourceUtil.getSupportedGS1Extensions). A permission with methods wins over the
-        # method-less capture/query/admin ones on the same path.
+        # before it has credentials; a caller without credentials learns no registered extension
+        # (RestResourceUtil.getSupportedGS1Extensions). On /* and not per resource: Quarkus takes the
+        # longest matching path, so a permission on /events would replace the capture/query/admin
+        # ones below for every method there. On /* a permission with methods wins over the
+        # method-less ones only for OPTIONS. Resources outside EPCIS keep their own annotations.
         discovery:
-          paths:
-            - "/capture"
-            - "/capture/*"
-            - "/events"
-            - "/events/*"
-            - "/eventTypes"
-            - "/eventTypes/*"
-            - "/epcs"
-            - "/epcs/*"
-            - "/bizSteps"
-            - "/bizSteps/*"
-            - "/bizLocations"
-            - "/bizLocations/*"
-            - "/readPoints"
-            - "/readPoints/*"
-            - "/dispositions"
-            - "/dispositions/*"
-            - "/queries"
-            - "/queries/*"
+          paths: /*
           policy: permit
           methods: OPTIONS
         capture:

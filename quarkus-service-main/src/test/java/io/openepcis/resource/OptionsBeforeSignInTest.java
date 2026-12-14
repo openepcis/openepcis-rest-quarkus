@@ -77,8 +77,8 @@ class OptionsBeforeSignInTest {
   }
 
   /**
-   * HATEOAS: every member GET / lists answers OPTIONS, and the HTTP permission 'discovery' opens it
-   * and what lies below it to a client without credentials.
+   * HATEOAS: every member GET / lists answers OPTIONS, and the HTTP permission 'discovery' opens
+   * OPTIONS on /* to a client without credentials.
    */
   @Test
   void everyListedMemberAnswersOptions() throws Exception {
@@ -105,10 +105,11 @@ class OptionsBeforeSignInTest {
       }
     }
     assertTrue(members.size() >= 9, "members: " + members);
+    // the permission sits on /*: a per-resource path would shadow capture/query/admin for every method
+    assertTrue(config.contains("discovery:\n          paths: /*\n          policy: permit\n          methods: OPTIONS"),
+        "the permission 'discovery' does not open OPTIONS on /*");
     for (final String member : members) {
       assertTrue(optionsPaths.contains("/" + member), "GET / lists " + member + " but no OPTIONS /" + member + ": " + optionsPaths);
-      assertTrue(config.contains("- \"/" + member + "\"") && config.contains("- \"/" + member + "/*\""),
-          "the permission 'discovery' does not open OPTIONS /" + member + " and below");
     }
   }
 
