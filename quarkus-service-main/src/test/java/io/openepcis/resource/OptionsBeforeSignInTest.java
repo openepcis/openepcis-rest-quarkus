@@ -24,10 +24,15 @@ import jakarta.annotation.security.DenyAll;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.OPTIONS;
+import jakarta.ws.rs.Path;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 /**
  * OPTIONS answers Allow and the GS1 headers only, so a client can scan the repository before it
@@ -69,6 +74,47 @@ class OptionsBeforeSignInTest {
       }
     }
     assertTrue(checked.size() > 20, "OPTIONS methods found: " + checked);
+  }
+
+  /**
+   * HATEOAS: every member GET / lists answers OPTIONS, and the HTTP permission 'discovery' opens it
+   * and what lies below it to a client without credentials.
+   */
+  @Test
+  void everyListedMemberAnswersOptions() throws Exception {
+    final Set<String> optionsPaths = new HashSet<>();
+    for (final Class<?> resource : RESOURCES) {
+      for (final Class<?> type : types(resource)) {
+        final Path base = type.getAnnotation(Path.class);
+        for (final Method method : type.getDeclaredMethods()) {
+          if (method.isAnnotationPresent(OPTIONS.class)) {
+            final Path sub = method.getAnnotation(Path.class);
+            optionsPaths.add(normalize((base == null ? "" : base.value()) + "/" + (sub == null ? "" : sub.value())));
+          }
+        }
+      }
+    }
+    final String config =
+        Files.readString(java.nio.file.Path.of("../quarkus-rest-application/src/main/resources/application.yml"));
+    final List<String> members = new ArrayList<>();
+    for (final Class<?> resource : RESOURCES) {
+      if (IsTopLevelResource.class.isAssignableFrom(resource)) {
+        final IsTopLevelResource bean =
+            (IsTopLevelResource) Mockito.mock(resource, Mockito.CALLS_REAL_METHODS);
+        members.addAll(bean.topLevelResourceNames());
+      }
+    }
+    assertTrue(members.size() >= 9, "members: " + members);
+    for (final String member : members) {
+      assertTrue(optionsPaths.contains("/" + member), "GET / lists " + member + " but no OPTIONS /" + member + ": " + optionsPaths);
+      assertTrue(config.contains("- \"/" + member + "\"") && config.contains("- \"/" + member + "/*\""),
+          "the permission 'discovery' does not open OPTIONS /" + member + " and below");
+    }
+  }
+
+  private static String normalize(final String path) {
+    final String collapsed = ("/" + path).replaceAll("/+", "/");
+    return collapsed.length() > 1 && collapsed.endsWith("/") ? collapsed.substring(0, collapsed.length() - 1) : collapsed;
   }
 
   private static List<Class<?>> types(final Class<?> resource) {
