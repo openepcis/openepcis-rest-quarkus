@@ -249,6 +249,33 @@ quarkus:
             - "/xsl/*"
           policy: permit
           methods: GET,HEAD
+        # OPTIONS answers Allow and the GS1 headers only, never data: a client scans the repository
+        # before it has credentials. Only the documented top-level resources (the members of GET /)
+        # and what lies below them; a caller without credentials learns no registered extension
+        # (RestResourceUtil.getSupportedGS1Extensions). A permission with methods wins over the
+        # method-less capture/query/admin ones on the same path.
+        discovery:
+          paths:
+            - "/capture"
+            - "/capture/*"
+            - "/events"
+            - "/events/*"
+            - "/eventTypes"
+            - "/eventTypes/*"
+            - "/epcs"
+            - "/epcs/*"
+            - "/bizSteps"
+            - "/bizSteps/*"
+            - "/bizLocations"
+            - "/bizLocations/*"
+            - "/readPoints"
+            - "/readPoints/*"
+            - "/dispositions"
+            - "/dispositions/*"
+            - "/queries"
+            - "/queries/*"
+          policy: permit
+          methods: OPTIONS
         capture:
           paths: /*
           policy: capture-policy

@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource.specs;
 
+import jakarta.annotation.security.PermitAll;
 import static io.openepcis.resource.ParameterConstants.*;
 
 import io.openepcis.model.epcis.Action;
@@ -757,7 +758,7 @@ public interface ReadPointsTopLevelApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   Uni<Response> getReadPointOptions();
 
@@ -865,7 +866,7 @@ public interface ReadPointsTopLevelApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{readPoint}")
   Uni<Response> readPointOptions(@RestPath String readPoint);
@@ -978,7 +979,7 @@ public interface ReadPointsTopLevelApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{readPoint}/events")
   Uni<Response> readPointEventsOptions(@RestPath String readPoint);

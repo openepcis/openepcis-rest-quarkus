@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.openepcis.query.data.EpcisQueryType;
 import io.openepcis.model.epcis.*;
@@ -80,27 +81,27 @@ public class EventsResource implements IsTopLevelResource, EventsApi {
     }).onFailure().call(throwable -> Uni.createFrom().item(Response.status(404, throwable.getClass().getSimpleName()).entity(throwable.getMessage()).build()));
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> getEventsOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> eventsEventIdOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> eventTypesOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> eventsEventTypeOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> eventsOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }

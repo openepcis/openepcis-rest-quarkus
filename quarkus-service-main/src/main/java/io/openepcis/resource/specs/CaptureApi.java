@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource.specs;
 
+import jakarta.annotation.security.PermitAll;
 import static io.openepcis.resource.ParameterConstants.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -189,7 +190,7 @@ public interface CaptureApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("capture")
+  @PermitAll
   @OPTIONS
   @Path("{captureID}")
   public Response captureCaptureIDOptions();
@@ -344,7 +345,7 @@ public interface CaptureApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("capture")
+  @PermitAll
   @OPTIONS
   public Response captureOptions();
 

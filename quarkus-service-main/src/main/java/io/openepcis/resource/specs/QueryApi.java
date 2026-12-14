@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource.specs;
 
+import jakarta.annotation.security.PermitAll;
 import static io.openepcis.resource.ParameterConstants.*;
 
 import io.openepcis.model.epcis.format.CBVFormat;
@@ -802,7 +803,7 @@ public interface QueryApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   public Response queriesOptions();
 
@@ -979,7 +980,7 @@ public interface QueryApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{queryName}/events")
   public Response queriesQueryNameEventsOptions();
@@ -1075,7 +1076,7 @@ public interface QueryApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{queryName}")
   public Response queriesQueryNameOptions(
@@ -1660,7 +1661,7 @@ public interface QueryApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{queryName}/subscriptions")
   public Uni<Response> queriesQueryNameSubscriptionOptions();
@@ -1757,7 +1758,7 @@ public interface QueryApi {
                     schema = @Schema(implementation = ProblemResponseBody.class),
                     example = ResponseBodyExamples.RESPONSE_500_IMPLEMENTATION_EXCEPTION))
       })
-  @PermissionsAllowed("query")
+  @PermitAll
   @OPTIONS
   @Path("{queryName}/subscriptions/{subscriptionID}")
   public Uni<Response> queriesSubscriptionIDOptions();

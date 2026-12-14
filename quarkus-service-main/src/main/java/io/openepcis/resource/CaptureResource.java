@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import io.openepcis.capture.api.CaptureEventManagementService;
 import io.openepcis.capture.api.CaptureEventService;
 import io.openepcis.capture.context.CaptureContext;
@@ -54,12 +55,12 @@ public class CaptureResource implements IsTopLevelResource, CaptureApi {
   private final CaptureContextUtil captureContextUtil;
   private final RestResourceUtil restResourceUtil;
 
-  @PermissionsAllowed("capture")
+  @PermitAll
   public Response captureCaptureIDOptions() {
     return Response.noContent().build();
   }
 
-  @PermissionsAllowed("capture")
+  @PermitAll
   public Response captureOptions() {
     final EPCISFormat format = restResourceUtil.epcisFormat().orElse(EPCISFormat.JSON_LD);
     final EPCISVersion version = restResourceUtil.epcisVersion().orElse(captureEventManagementService.getEPCISVersion());

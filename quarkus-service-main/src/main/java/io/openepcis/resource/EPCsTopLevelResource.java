@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import static io.openepcis.model.epcis.constants.CommonConstants.COLLECTION;
 
 import io.openepcis.model.dto.EPCPageResult;
@@ -104,17 +105,17 @@ public class EPCsTopLevelResource implements IsTopLevelResource, EPCsTopLevelApi
     }
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> getEpcsOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> epcOptions(String epc) {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   public Uni<Response> epcEventsOptions(String epc) {
     return Uni.createFrom().item(Response.noContent().build());
   }

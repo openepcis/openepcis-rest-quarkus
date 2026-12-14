@@ -15,6 +15,7 @@
  */
 package io.openepcis.resource;
 
+import jakarta.annotation.security.PermitAll;
 import io.openepcis.model.dto.EPCPageResult;
 import io.openepcis.model.epcis.EPCISQueryBody;
 import io.openepcis.model.epcis.EPCISQueryDocument;
@@ -91,19 +92,19 @@ public class ReadPointsTopLevelResource implements IsTopLevelResource, ReadPoint
     }
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   @Override
   public Uni<Response> getReadPointOptions() {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   @Override
   public Uni<Response> readPointOptions(String readPoint) {
     return Uni.createFrom().item(Response.noContent().build());
   }
 
-  @PermissionsAllowed("query")
+  @PermitAll
   @Override
   public Uni<Response> readPointEventsOptions(String readPoint) {
     return Uni.createFrom().item(Response.noContent().build());
