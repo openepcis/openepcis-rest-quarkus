@@ -77,8 +77,9 @@ class OptionsBeforeSignInTest {
   }
 
   /**
-   * HATEOAS: every member GET / lists answers OPTIONS, and the HTTP permission 'discovery' opens
-   * OPTIONS on /* to a client without credentials.
+   * HATEOAS: every member GET / lists answers OPTIONS; the HTTP permission 'discovery' opens OPTIONS
+   * on it and below it, and capture/query/admin name the same paths so they still decide every other
+   * method there.
    */
   @Test
   void everyListedMemberAnswersOptions() throws Exception {
@@ -105,12 +106,29 @@ class OptionsBeforeSignInTest {
       }
     }
     assertTrue(members.size() >= 9, "members: " + members);
-    // the permission sits on /*: a per-resource path would shadow capture/query/admin for every method
-    assertTrue(config.contains("discovery:\n          paths: /*\n          policy: permit\n          methods: OPTIONS"),
-        "the permission 'discovery' does not open OPTIONS on /*");
+    final String discovery = block(config, "discovery");
+    assertTrue(discovery.contains("methods: OPTIONS") && discovery.contains("policy: permit"), discovery);
     for (final String member : members) {
       assertTrue(optionsPaths.contains("/" + member), "GET / lists " + member + " but no OPTIONS /" + member + ": " + optionsPaths);
+      for (final String path : List.of("- \"/" + member + "\"", "- \"/" + member + "/*\"")) {
+        assertTrue(discovery.contains(path), "'discovery' does not open OPTIONS " + path);
+        // the longest path wins: without the same path the method-less permissions would not decide GET/POST there
+        for (final String permission : List.of("capture", "query", "admin")) {
+          assertTrue(block(config, permission).contains(path), "'" + permission + "' lacks " + path);
+        }
+      }
     }
+  }
+
+  /** The lines of one permission under quarkus.http.auth.permission, up to the next permission. */
+  private static String block(final String config, final String permission) {
+    final int start = config.indexOf("\n        " + permission + ":\n");
+    assertTrue(start >= 0, "no permission " + permission);
+    // the next key at the same depth (eight spaces) or shallower ends the block
+    final java.util.regex.Matcher next =
+        java.util.regex.Pattern.compile("\n {0,8}\\S").matcher(config);
+    final int end = next.find(start + 1) ? next.start() : config.length();
+    return config.substring(start, end);
   }
 
   private static String normalize(final String path) {
