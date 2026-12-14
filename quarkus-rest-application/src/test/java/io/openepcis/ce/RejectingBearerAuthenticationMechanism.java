@@ -25,24 +25,25 @@ import io.quarkus.vertx.http.runtime.security.HttpAuthenticationMechanism;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.util.Locale;
 import java.util.Set;
 
 /**
- * Stands in for the OIDC bearer mechanism of the Business edition: a request with a bearer token
- * fails authentication in the HTTP layer (proactive authentication), and the challenge names the
- * protected resource metadata (RFC 9728) as the OIDC mechanism does. A request without one is
- * left to the open access of the Community Edition.
+ * Stands in for the OIDC bearer mechanism of the Business edition: a request with the bearer
+ * token {@value #REJECTED_TOKEN} fails authentication in the HTTP layer (proactive authentication), and the challenge names the
+ * protected resource metadata (RFC 9728) as the OIDC mechanism does. Every other request, any
+ * other bearer token included, is left to the open access of the Community Edition, so the bean
+ * changes nothing for the other tests of this module.
  */
 @ApplicationScoped
 public class RejectingBearerAuthenticationMechanism implements HttpAuthenticationMechanism {
 
   static final String SCHEME = "Bearer";
+  static final String REJECTED_TOKEN = "invalid";
   static final String CHALLENGE = SCHEME + " resource_metadata=\"http://localhost/.well-known/oauth-protected-resource\"";
 
   @Override
   public Uni<SecurityIdentity> authenticate(final RoutingContext context, final IdentityProviderManager identityProviderManager) {
-    if (!hasBearerToken(context)) {
+    if (!hasRejectedToken(context)) {
       return Uni.createFrom().nullItem();
     }
     return Uni.createFrom().failure(new AuthenticationFailedException("invalid bearer token"));
@@ -50,7 +51,7 @@ public class RejectingBearerAuthenticationMechanism implements HttpAuthenticatio
 
   @Override
   public Uni<ChallengeData> getChallenge(final RoutingContext context) {
-    if (!hasBearerToken(context)) {
+    if (!hasRejectedToken(context)) {
       return Uni.createFrom().nullItem();
     }
     return Uni.createFrom().item(new ChallengeData(401, HttpHeaderNames.WWW_AUTHENTICATE, CHALLENGE));
@@ -67,8 +68,9 @@ public class RejectingBearerAuthenticationMechanism implements HttpAuthenticatio
     return DEFAULT_PRIORITY + 1;
   }
 
-  private static boolean hasBearerToken(final RoutingContext context) {
+  private static boolean hasRejectedToken(final RoutingContext context) {
     final String authorization = context.request().getHeader(HttpHeaderNames.AUTHORIZATION);
-    return authorization != null && authorization.toLowerCase(Locale.ROOT).startsWith(SCHEME.toLowerCase(Locale.ROOT) + " ");
+    return authorization != null && authorization.regionMatches(true, 0, SCHEME + " ", 0, SCHEME.length() + 1)
+        && REJECTED_TOKEN.equals(authorization.substring(SCHEME.length() + 1).trim());
   }
 }

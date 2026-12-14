@@ -38,6 +38,19 @@ final class SecurityProblems {
    * answered with the mechanism's redirect as before.
    */
   static Response problem(final Response.Status status, final ChallengeData challenge, final HttpHeaders headers) {
+    return problem(status, challenge, headers, status == Response.Status.UNAUTHORIZED
+        ? "Authentication is required: send a bearer token, an API key or basic credentials."
+        : "The account is authenticated but not permitted to do this.");
+  }
+
+  /** The 401 problem for credentials that were sent and refused, such as an invalid or expired token. */
+  static Response refused(final HttpHeaders headers) {
+    return problem(Response.Status.UNAUTHORIZED, null, headers,
+        "The credentials sent were refused: the token or key is invalid or expired.");
+  }
+
+  private static Response problem(
+      final Response.Status status, final ChallengeData challenge, final HttpHeaders headers, final String detail) {
     if (challenge != null && challenge.status != status.getStatusCode()) {
       // a browser sent to the login page: the mechanism's redirect, as before
       final Response.ResponseBuilder redirect = Response.status(challenge.status);
@@ -48,9 +61,7 @@ final class SecurityProblems {
     body.setType(EpcisProblemTypes.SECURITY_EXCEPTION);
     body.setTitle(status.getReasonPhrase());
     body.setStatus(status.getStatusCode());
-    body.setDetail(status == Response.Status.UNAUTHORIZED
-        ? "Authentication is required: send a bearer token, an API key or basic credentials."
-        : "The account is authenticated but not permitted to do this.");
+    body.setDetail(detail);
     final Response.ResponseBuilder response = Response.fromResponse(ProblemResponses.of(status, body, headers).toResponse());
     if (challenge != null) {
       challenge.getHeaders().forEach((name, value) -> response.header(name.toString(), value));

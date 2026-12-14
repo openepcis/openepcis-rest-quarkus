@@ -45,7 +45,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 class AuthenticationFailedProblemTest {
 
   private static final String ORIGIN = "https://client.example.org";
-  private static final String INVALID_TOKEN = RejectingBearerAuthenticationMechanism.SCHEME + " invalid";
+  private static final String INVALID_TOKEN = RejectingBearerAuthenticationMechanism.SCHEME + " " + RejectingBearerAuthenticationMechanism.REJECTED_TOKEN;
 
   @Test
   @DisplayName("an invalid bearer token gets 401 with a SecurityException problem and the challenge")
@@ -63,7 +63,8 @@ class AuthenticationFailedProblemTest {
         .header(HttpHeaderNames.VARY.toString(), containsStringIgnoringCase(HttpHeaderNames.ACCEPT.toString()))
         .body("type", endsWith(":" + EpcisProblemTypes.SECURITY_EXCEPTION))
         .body("status", equalTo(401))
-        .body("title", equalTo("Unauthorized"));
+        .body("title", equalTo("Unauthorized"))
+        .body("detail", containsString("refused"));
   }
 
   @Test

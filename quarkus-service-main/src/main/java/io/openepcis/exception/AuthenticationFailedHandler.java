@@ -68,7 +68,7 @@ public class AuthenticationFailedHandler {
       return;
     }
     final Response problem =
-        SecurityProblems.problem(Response.Status.UNAUTHORIZED, null, new HttpHeadersImpl(context.request().headers()));
+        SecurityProblems.refused(new HttpHeadersImpl(context.request().headers()));
     final Buffer body;
     try {
       body = Buffer.buffer(serialize(problem));
