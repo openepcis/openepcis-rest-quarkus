@@ -70,7 +70,7 @@ public record CaptureJobStatusMessageAggregation(
           if (CommonConstants.ROLLBACK.equalsIgnoreCase(
               job.getCaptureErrorBehaviour())) {
             job.setFinishedAt(OffsetDateTime.now());
-            job.setSuccess(job.getErrors().isEmpty());
+            job.setSuccess(succeeded(job));
             job.setRunning(false);
           }
         }
@@ -85,6 +85,14 @@ public record CaptureJobStatusMessageAggregation(
     return Uni.createFrom().item(job);
   }
 
+  /**
+   * A job succeeded when it carries no error and no event was reported invalid. An INVALID status
+   * means an event was not stored, even when it arrived without an error describing why.
+   */
+  static boolean succeeded(final CaptureJobAggregate job) {
+    return job.getErrors().isEmpty() && job.getInvalidEventCount() == 0;
+  }
+
   // Finishes the job once every captured event is processed. Before the count arrived the
   // captured count is 0 and the job stays open.
   private Uni<CaptureJobAggregate> completeIfAllProcessed(CaptureJobAggregate job) {
@@ -93,7 +101,7 @@ public record CaptureJobStatusMessageAggregation(
       return Uni.createFrom().item(job);
     }
     job.setFinishedAt(OffsetDateTime.now());
-    job.setSuccess(job.getErrors().isEmpty());
+    job.setSuccess(succeeded(job));
     job.setRunning(false);
     if (!job.isSuccess()) {
       job.setDocuments(null);

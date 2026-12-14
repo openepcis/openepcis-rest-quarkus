@@ -212,6 +212,16 @@ public class EventPersistenceProcessor {
           Log.info(" ❌ Failure occurred during event persistence!!! ❌ ");
           log.error("Event persistence failed for captureID: {}", captureID, persistFailure);
           span.recordException(persistFailure);
+          // A failure outside the persistence service's own bookkeeping (JSON-LD expansion,
+          // mapping, a timeout) leaves no rejection behind. Record one, or the job would see an
+          // INVALID status without any error for this event.
+          if (invalidEventsInfo.isEmpty()) {
+            final Throwable cause =
+                persistFailure instanceof PersistenceException && persistFailure.getCause() != null
+                    ? persistFailure.getCause()
+                    : persistFailure;
+            invalidEventsInfo.add(EventFailure.of(cause, eventValidationMessage.getEventIndex()));
+          }
           emitStatus(
               captureID,
               CaptureStatusMessage.invalid(1, invalidEventsInfo, eventValidationMessage.getMetadata()),
