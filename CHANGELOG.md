@@ -21,6 +21,43 @@ platform release.
 - `ResourceExtension`: a resource that adds a method to a path another resource serves names
   that resource, and the `Allow` header of a discovery request on the path includes the method.
 
+## [0.9.7] - 2026-12-15
+
+EPCIS 2.0.1 conformance of the REST binding: discovery, media types, status codes, problem
+bodies and notation headers.
+
+### Added
+- `GET /` is public and lists the top-level resources. `OPTIONS` on the documented resources
+  answers 204 with `Allow` and the GS1 headers before sign-in. (#12, #15)
+- 401 and 403 answer a problem of type `SecurityException`, also for a refused credential such
+  as an invalid bearer token; `WWW-Authenticate` and the CORS headers are kept. (#12, #16)
+- An overloaded or unreachable event store answers 503 with `Retry-After`; the message of the
+  store is never sent to the client. (#11)
+- `POST /capture` reads its body as a stream. A body that passes the capture file size limit
+  while it arrives answers 413. (#9)
+- CORS exposes `Allow`, `Retry-After`, `RateLimit-*`, `WWW-Authenticate` and the GS1 response
+  headers. (#13)
+
+### Changed
+- `Accept: */*` or no `Accept` yields `application/json`; `application/ld+json` is offered where
+  the document carries `@context`. Errors are `application/problem+json`, or
+  `application/problem+xml` for clients that prefer XML. `Vary: Accept` wherever more than one
+  type is offered. `GET /events/{eventID}` defaulted to XML before. (#10)
+- Without `GS1-EPC-Format`, answers use GS1 Digital Links; subscriptions created without the
+  header store the same default. Clients that expect URNs must send the header. (#13)
+- Query values are split at `|` only (EPCIS 2.0 12.8.5). (#13)
+- A CBV version other than 2.0.0 answers 406; `perPage` above the maximum and too many events
+  answer 413; a request URI over the limit answers 414; an unknown value of
+  `GS1-Capture-Error-Behaviour` answers 400. WebSocket subscriptions close with 4404 for an
+  unknown query. (#12)
+
+### Fixed
+- A capture job is never reported as successful when an event was invalid. (#14)
+- `Retry-After` on a 429 is given in whole seconds, and the body is a problem document. (#11)
+- `DELETE /queries/{queryName}` and `POST /capture` with `Accept: application/json` no longer
+  answer 406; `GET /eventTypes` without `Accept` no longer answers 501. (#10)
+- `GET /` without credentials answered 401. (#15)
+
 ## [0.9.4]
 
 First public release under Apache-2.0, as the REST application of the OpenEPCIS Community
