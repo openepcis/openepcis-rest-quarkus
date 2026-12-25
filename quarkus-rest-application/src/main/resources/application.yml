@@ -434,11 +434,20 @@ mp:
       # percolated the event, or ran the scheduled query) and the session may be held by another,
       # so every pod reads every result: a consumer group per process start, from the latest
       # offset, and QueriesWebSocket keeps what belongs to its own sessions.
+      # No offsets are committed: a new group always starts at latest, so stored offsets are
+      # never read again. With them, every pod restart left an empty group behind that Kafka
+      # kept for offsets.retention.minutes (7 days), and lag exporters reported it as a
+      # consumer falling behind (epc.is, 2026-12-25: 11 such groups, about 270k lag each).
+      # Without offsets the coordinator drops the empty group on its next cleanup pass.
       websocket-subscription:
         topic: websocket-subscription
         connector: smallrye-kafka
         group:
           id: websocket-${quarkus.uuid}
+        commit-strategy: ignore
+        enable:
+          auto:
+            commit: false
         auto:
           offset:
             reset: latest
