@@ -6,6 +6,11 @@ platform release.
 
 ## [Unreleased]
 
+### Fixed
+- The WebSocket result channel (`websocket-subscription`, one consumer group per process) no
+  longer commits offsets. Every restart used to leave an empty group behind for seven days,
+  which lag monitoring reported as a consumer far behind.
+
 ### Removed
 - `GET /events/aggregate`, `POST /events/validate` and `PUT /queries/{queryName}` leave the
   Community Edition; they are part of the Business edition. The aggregation itself stays in
